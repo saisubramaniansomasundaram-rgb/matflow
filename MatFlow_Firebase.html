@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatFlow Tracker</title>
+<style>
+/* ── RESET ── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f5;--s1:#ffffff;--s2:#f8f9fc;
+  --b1:#e2e6ed;--b2:#d0d7e3;--b3:#bbc5d6;
+  --t1:#1a2133;--t2:#4a5568;--t3:#8a96a8;
+  --pr:#2563eb;--pr1:rgba(37,99,235,.12);--pr2:rgba(37,99,235,.06);
+  --po:#d97706;--po1:rgba(217,119,6,.12);--po2:rgba(217,119,6,.06);
+  --lg:#059669;--lg1:rgba(5,150,105,.12);--lg2:rgba(5,150,105,.06);
+  --wh:#7c3aed;--wh1:rgba(124,58,237,.12);--wh2:rgba(124,58,237,.06);
+  --ms:#475569;--ms1:rgba(71,85,105,.12);
+  --red:#dc2626;--red1:rgba(220,38,38,.1);
+  --grn:#16a34a;--grn1:rgba(22,163,74,.12);
+  --ylw:#d97706;--ylw1:rgba(217,119,6,.12);
+  --mono:'Courier New',monospace;
+}
+body{background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── PANELS: only show active tab ── */
+.panel{display:none;padding:20px;max-width:1500px;margin:0 auto}
+body[data-tab=dash] .p-dash{display:block}
+body[data-tab=pr]   .p-pr {display:block}
+body[data-tab=po]   .p-po {display:block}
+body[data-tab=lg]   .p-lg {display:block}
+body[data-tab=wh]   .p-wh {display:block}
+body[data-tab=ms]   .p-ms {display:block}
+
+/* ── TOPBAR ── */
+.topbar{position:sticky;top:0;z-index:200;background:var(--s1);border-bottom:1px solid var(--b1);height:50px;display:flex;align-items:center;padding:0 18px;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.logo{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.logo-ico{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--pr),var(--wh));display:flex;align-items:center;justify-content:center;font-size:12px}
+.live-pill{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--grn);background:var(--grn1);border:1px solid rgba(22,163,74,.3);padding:3px 9px;border-radius:20px}
+.live-dot{width:6px;height:6px;background:var(--grn);border-radius:50%;animation:blink 2s infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ── TAB BAR (labels) ── */
+.tabbar{background:var(--s1);border-bottom:1px solid var(--b1);display:flex;overflow-x:auto;padding:0 6px;position:sticky;top:50px;z-index:199;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tab-lbl{padding:13px 15px;font-size:11px;font-family:var(--mono);font-weight:600;letter-spacing:.05em;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px;user-select:none;transition:color .15s}
+.tab-lbl:hover{color:var(--t2)}
+.badge{font-size:10px;padding:1px 6px;border-radius:10px;background:var(--b1);color:var(--t3);font-weight:700;pointer-events:none}
+body[data-tab=dash] .lbl-dash{color:var(--t1);border-bottom-color:var(--t1)}
+body[data-tab=pr]   .lbl-pr {color:var(--pr);border-bottom-color:var(--pr)}
+body[data-tab=pr]   .lbl-pr .badge{background:var(--pr1);color:var(--pr)}
+body[data-tab=po]   .lbl-po {color:var(--po);border-bottom-color:var(--po)}
+body[data-tab=po]   .lbl-po .badge{background:var(--po1);color:var(--po)}
+body[data-tab=lg]   .lbl-lg {color:var(--lg);border-bottom-color:var(--lg)}
+body[data-tab=lg]   .lbl-lg .badge{background:var(--lg1);color:var(--lg)}
+body[data-tab=wh]   .lbl-wh {color:var(--wh);border-bottom-color:var(--wh)}
+body[data-tab=wh]   .lbl-wh .badge{background:var(--wh1);color:var(--wh)}
+body[data-tab=ms]   .lbl-ms {color:var(--ms);border-bottom-color:var(--ms)}
+
+/* Active tab styles via :checked sibling */
+#t-dash:checked ~ .tabbar .lbl-dash,
+#t-pr:checked ~ .tabbar .lbl-pr,
+#t-po:checked ~ .tabbar .lbl-po,
+#t-lg:checked ~ .tabbar .lbl-lg,
+#t-wh:checked ~ .tabbar .lbl-wh,
+#t-ms:checked ~ .tabbar .lbl-ms{color:var(--t1);border-bottom-color:var(--t1)}
+
+#t-pr:checked ~ .tabbar .lbl-pr{color:var(--pr);border-bottom-color:var(--pr)}
+#t-pr:checked ~ .tabbar .lbl-pr .badge{background:var(--pr1);color:var(--pr)}
+#t-po:checked ~ .tabbar .lbl-po{color:var(--po);border-bottom-color:var(--po)}
+#t-po:checked ~ .tabbar .lbl-po .badge{background:var(--po1);color:var(--po)}
+#t-lg:checked ~ .tabbar .lbl-lg{color:var(--lg);border-bottom-color:var(--lg)}
+#t-lg:checked ~ .tabbar .lbl-lg .badge{background:var(--lg1);color:var(--lg)}
+#t-wh:checked ~ .tabbar .lbl-wh{color:var(--wh);border-bottom-color:var(--wh)}
+#t-wh:checked ~ .tabbar .lbl-wh .badge{background:var(--wh1);color:var(--wh)}
+#t-ms:checked ~ .tabbar .lbl-ms{color:var(--ms);border-bottom-color:var(--ms)}
+
+/* ── PANELS ── */
+.panel{display:none;padding:20px;max-width:1500px;margin:0 auto}
+#t-dash:checked ~ .panels .p-dash{display:block}
+#t-pr:checked   ~ .panels .p-pr {display:block}
+#t-po:checked   ~ .panels .p-po {display:block}
+#t-lg:checked   ~ .panels .p-lg {display:block}
+#t-wh:checked   ~ .panels .p-wh {display:block}
+#t-ms:checked   ~ .panels .p-ms {display:block}
+
+/* ── PAGE HEADER ── */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.ph h2{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ph p{font-size:11px;color:var(--t3);margin-top:4px;font-family:var(--mono)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+
+/* ── STAT CARDS ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px;margin-bottom:18px}
+.sc{background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:13px 15px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.sc .lbl{font-size:9px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:7px}
+.sc .val{font-size:24px;font-weight:700;font-family:var(--mono);line-height:1}
+.sc .sub{font-size:10px;color:var(--t3);margin-top:3px;font-family:var(--mono)}
+
+/* ── CARDS / TABLES ── */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:10px;overflow:hidden;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card-hd{background:var(--s2);padding:11px 16px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.card-hd span{font-size:10px;font-family:var(--mono);font-weight:600;letter-spacing:.07em;color:var(--t2)}
+.tscroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:9px 12px;text-align:left;font-size:9px;font-family:var(--mono);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);background:var(--s2);border-bottom:1px solid var(--b1);white-space:nowrap}
+td{padding:10px 12px;font-size:12px;border-bottom:1px solid var(--b1);vertical-align:middle}
+tr:last-child>td{border-bottom:none}
+tr:hover>td{background:rgba(37,99,235,.03)}
+tr.urg>td{background:rgba(220,38,38,.04)}
+.mn{font-family:var(--mono);font-size:11px}
+.sub-wrap{padding:10px 14px;background:var(--s2)}
+.sub-card{border:1px solid var(--b1);border-radius:7px;overflow:hidden;background:var(--s1)}
+.sub-card th{font-size:9px;padding:6px 11px;background:var(--bg);color:var(--t2)}
+.sub-card td{padding:7px 11px;font-size:11px;color:var(--t1)}
+
+/* ── PILLS ── */
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:600;white-space:nowrap}
+.pill i{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.p-await{background:var(--pr1);color:var(--pr)}.p-await i{background:var(--pr)}
+.p-partial{background:var(--ylw1);color:var(--ylw)}.p-partial i{background:var(--ylw)}
+.p-po{background:var(--po1);color:var(--po)}.p-po i{background:var(--po)}
+.p-transit{background:var(--lg1);color:var(--lg)}.p-transit i{background:var(--lg)}
+.p-customs{background:var(--wh1);color:var(--wh)}.p-customs i{background:var(--wh)}
+.p-recv{background:var(--grn1);color:var(--grn)}.p-recv i{background:var(--grn)}
+.p-delay{background:var(--red1);color:var(--red)}.p-delay i{background:var(--red)}
+
+/* ── TAGS ── */
+.pt{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:4px;background:var(--ylw1);color:var(--ylw);border:1px solid rgba(251,191,36,.2)}
+.pt-po{background:var(--po1);color:var(--po);border-color:rgba(245,166,35,.2)}
+.ok{color:var(--grn);font-size:11px;font-family:var(--mono);font-weight:600}
+.mode-tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:var(--mono);background:var(--wh1);color:var(--wh)}
+
+/* ── QTY BAR ── */
+.qb{display:flex;align-items:center;gap:6px}
+.qb-bg{flex:1;background:var(--b1);border-radius:3px;height:4px;overflow:hidden;min-width:50px}
+.qb-fill{height:100%;border-radius:3px}
+.qb-txt{font-size:10px;font-family:var(--mono);color:var(--t2);white-space:nowrap}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:7px;font-size:11px;font-family:var(--mono);font-weight:600;cursor:pointer;border:none;transition:opacity .15s;white-space:nowrap}
+.btn:hover{opacity:.82}
+.b-pr{background:var(--pr);color:#fff}.b-po{background:var(--po);color:#000}
+.b-lg{background:var(--lg);color:#000}.b-wh{background:var(--wh);color:#fff}
+.b-gh{background:var(--s1);color:var(--t2);border:1px solid var(--b2)}
+.b-red{background:var(--red1);color:var(--red);border:1px solid rgba(244,114,114,.3)}
+.btn.sm{padding:4px 9px;font-size:10px}
+
+/* ── SEARCH ── */
+input.srch{background:var(--s1);border:1px solid var(--b2);border-radius:6px;padding:5px 10px;font-size:11px;font-family:var(--mono);color:var(--t1);outline:none;width:170px}
+input.srch:focus{border-color:var(--b3)}.srch::placeholder{color:var(--t3)}
+
+/* ── EXPAND ── */
+.xb{background:none;border:none;color:var(--t3);cursor:pointer;font-size:11px;padding:2px 5px;transition:transform .2s;font-family:var(--mono);line-height:1}
+.xb.on{transform:rotate(90deg);color:var(--t1)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(6px);z-index:500;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--s1);border:1px solid var(--b1);border-radius:14px;width:100%;max-width:640px;max-height:90vh;overflow-y:auto;padding:24px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal.lg{max-width:800px}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:3px}
+.modal .msub{font-size:11px;color:var(--t3);margin-bottom:18px;font-family:var(--mono);line-height:1.6}
+.xclose{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--t3);font-size:22px;cursor:pointer;line-height:1;padding:4px}
+.xclose:hover{color:var(--t1)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg3{grid-template-columns:1fr 1fr 1fr}
+.full{grid-column:1/-1}
+.fl{display:flex;flex-direction:column;gap:4px}
+.fl label{font-size:9px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.fi,.fsel,.fta{background:var(--s1);border:1px solid var(--b2);border-radius:7px;padding:8px 10px;font-size:13px;color:var(--t1);outline:none;width:100%;transition:border-color .15s;font-family:inherit}
+.fi:focus,.fsel:focus,.fta:focus{border-color:var(--b3)}.fsel option{background:var(--s1);color:var(--t1)}
+.fta{resize:vertical;min-height:64px}
+.divider{height:1px;background:var(--b1);margin:14px 0}
+.slbl{font-size:9px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:8px;font-weight:700}
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--b1)}
+.warn-box{background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:8px 11px;font-size:11px;font-family:var(--mono);color:#92400e;margin-bottom:12px}
+
+/* ── ITEM ROWS ── */
+.ilist{display:flex;flex-direction:column;gap:7px;margin-bottom:9px}
+.irow{background:var(--bg);border:1px solid var(--b1);border-radius:7px;padding:10px 11px;display:grid;align-items:center;gap:7px}
+.irow input,.irow select{background:var(--s1);border:1px solid var(--b1);border-radius:5px;padding:6px 9px;font-size:11px;font-family:var(--mono);color:var(--t1);outline:none;width:100%}
+.irow input:focus,.irow select:focus{border-color:var(--b3)}
+.rm{background:none;border:none;color:var(--t3);cursor:pointer;font-size:17px;line-height:1;padding:1px 4px}
+.rm:hover{color:var(--red)}
+.addbtn{background:var(--s2);border:2px dashed var(--b2);border-radius:7px;padding:9px;text-align:center;cursor:pointer;font-size:11px;font-family:var(--mono);color:var(--t3);width:100%;transition:all .15s}
+.addbtn:hover{border-color:var(--b3);color:var(--t2)}
+
+/* ── CHECKBOX ROWS ── */
+.chk-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;background:var(--s1);border:1px solid var(--b1);cursor:pointer;margin-bottom:5px;transition:border-color .15s}
+.chk-row:hover{border-color:var(--b3)}
+.chk-row input[type=checkbox]{accent-color:var(--po);cursor:pointer;flex-shrink:0}
+.chk-row label{cursor:pointer;font-size:12px;flex:1}
+.chk-row .meta{font-size:10px;font-family:var(--mono);color:var(--t3)}
+.chk-row.sel{border-color:var(--po);background:var(--po2)}
+
+/* ── EMPTY STATE ── */
+.empty{padding:44px 20px;text-align:center}
+.empty .eico{font-size:28px;opacity:.3;margin-bottom:8px}
+.empty .etxt{font-size:12px;font-family:var(--mono);color:var(--t2);margin-bottom:4px}
+.empty .esub{font-size:11px;color:var(--t3)}
+
+/* ── DASHBOARD ── */
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.dc{background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.dc .dl{font-size:9px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:8px}
+.dc .dv{font-size:28px;font-weight:700;font-family:var(--mono);line-height:1;margin-bottom:3px}
+.dc .ds{font-size:10px;color:var(--t3);font-family:var(--mono)}
+.pipe{display:flex;background:var(--s1);border:1px solid var(--b1);border-radius:10px;overflow:hidden;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.ps{flex:1;padding:16px 12px;text-align:center;border-right:1px solid var(--b1);background:var(--s1)}
+.ps:last-child{border-right:none}
+.ps .pv{font-size:22px;font-weight:700;font-family:var(--mono);margin-bottom:3px}
+.ps .pl{font-size:9px;font-family:var(--mono);letter-spacing:.07em;color:var(--t3)}
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.pa{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:7px;margin-bottom:7px}
+
+/* ── TOAST ── */
+#toasts{position:fixed;top:58px;right:14px;z-index:999;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.15);animation:tsin .2s ease;max-width:280px;pointer-events:all}
+@keyframes tsin{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast .ti{font-size:14px;flex-shrink:0}.toast .tm{font-size:11px;line-height:1.4}
+
+@media(max-width:680px){.d2{grid-template-columns:1fr}.fg{grid-template-columns:1fr}.fg3{grid-template-columns:1fr 1fr}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body data-tab="dash">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo"><div class="logo-ico">📦</div>MATFLOW</div>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+    <span id="sync-info" style="font-size:10px;font-family:var(--mono);color:#94a3b8"></span>
+    <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+    <button class="btn" style="background:#16a34a;color:#fff;padding:5px 12px;font-size:11px" onclick="exportXLSX()">⬇ Export Excel</button>
+    <button class="btn" style="background:#2563eb;color:#fff;padding:5px 12px;font-size:11px" onclick="g('import-input').click()">⬆ Import Excel</button>
+    <input type="file" id="import-input" accept=".xlsx,.xls,.xlsb" style="display:none" onchange="importXLSX(this)">
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar">
+  <div class="tab-lbl lbl-dash" onclick="ST('dash')">⬛ DASHBOARD</div>
+  <div class="tab-lbl lbl-pr"   onclick="ST('pr')">🔵 PURCHASE REQUEST <span class="badge" id="b-pr">0</span></div>
+  <div class="tab-lbl lbl-po"   onclick="ST('po')">🟡 PURCHASING / PO <span class="badge" id="b-po">0</span></div>
+  <div class="tab-lbl lbl-lg"   onclick="ST('lg')">🟢 LOGISTICS <span class="badge" id="b-lg">0</span></div>
+  <div class="tab-lbl lbl-wh"   onclick="ST('wh')">🟣 WAREHOUSE <span class="badge" id="b-wh">0</span></div>
+  <div class="tab-lbl lbl-ms"   onclick="ST('ms')">⚙ SUPPLIER MASTER</div>
+</div>
+
+<div id="toasts"></div>
+
+<!-- ALL PANELS -->
+
+<!-- ══ DASHBOARD ══ -->
+<div class="panel p-dash">
+  <div class="ph"><div><h2>📊 Dashboard</h2><p>Live overview · All departments · Real-time pending QTY tracking</p></div></div>
+  <div id="d-alerts"></div>
+  <div class="dg" id="d-kpis"></div>
+  <div class="pipe" id="d-pipe"></div>
+  <div class="d2">
+    <div class="card"><div class="card-hd"><span>🔴 URGENT / OVERDUE</span></div><div id="d-urgent"></div></div>
+    <div class="card"><div class="card-hd"><span>⏳ PENDING ACTIONS</span></div><div style="padding:12px" id="d-pending"></div></div>
+  </div>
+
+  <!-- TABLE 1: Full PR → QTY Tracker -->
+  <div class="card">
+    <div class="card-hd">
+      <span>📋 PR QTY TRACKER — <span style="color:var(--t3);font-weight:400">Original PR qty vs PO coverage vs GR received</span></span>
+      <input class="srch" placeholder="Search…" oninput="filt('d-qty',this.value)">
+    </div>
+    <div class="tscroll"><table><thead><tr>
+      <th>PR#</th><th>Material#</th><th>Material Description</th><th>Unit</th>
+      <th>PR QTY</th>
+      <th style="background:#fef9ec">PO'd QTY</th><th style="background:#fef9ec">⚠ PO Pending</th>
+      <th style="background:#f0fdf4">Shipped</th>
+      <th style="background:#eff6ff">GR'd</th><th style="background:#eff6ff">Return QTY</th><th style="background:#eff6ff">⚠ GR Pending</th><th style="background:#eff6ff">GR %</th>
+      <th>Status</th>
+    </tr></thead><tbody id="d-qty"></tbody></table></div>
+  </div>
+
+  <!-- TABLE 2: PO Released QTY Tracker -->
+  <div class="card" style="margin-top:6px">
+    <div class="card-hd">
+      <span>📄 PO QTY TRACKER — <span style="color:var(--t3);font-weight:400">Each PO line vs shipped vs GR received</span></span>
+      <input class="srch" placeholder="Search…" oninput="filt('d-po-qty',this.value)">
+    </div>
+    <div class="tscroll"><table><thead><tr>
+      <th>PO#</th><th>PR#</th><th>Vendor</th><th>Material</th><th>Unit</th>
+      <th style="background:#fef9ec">PO QTY</th>
+      <th style="background:#f0fdf4">Shipped</th><th style="background:#f0fdf4">⚠ Pending Ship</th>
+      <th style="background:#eff6ff">GR'd</th><th style="background:#eff6ff">Return QTY</th><th style="background:#eff6ff">⚠ Pending GR</th><th style="background:#eff6ff">GR %</th>
+      <th>Container(s)</th><th>Status</th>
+    </tr></thead><tbody id="d-po-qty"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ══ PR ══ -->
+<div class="panel p-pr">
+  <div class="ph">
+    <div><h2><div class="dot" style="background:var(--pr)"></div>Purchase Requests</h2>
+    <p>One PR → multiple materials · Each material tracks PO & GR pending separately</p></div>
+    <button class="btn b-pr" onclick="openM('pr')">+ Raise PR</button>
+  </div>
+  <div class="stats" id="sg-pr"></div>
+  <div class="card">
+    <div class="card-hd"><span>ALL PURCHASE REQUESTS</span><input class="srch" placeholder="Search…" oninput="filt('tb-pr',this.value)"></div>
+    <div class="tscroll"><table><thead><tr>
+      <th></th><th>PR#</th><th>Title</th><th>Lines</th><th>Dept / By</th><th>PR Date</th><th>Req On-Site</th><th>Priority</th><th>Status</th><th>PO Coverage</th>
+    </tr></thead><tbody id="tb-pr"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ══ PO ══ -->
+<div class="panel p-po">
+  <div class="ph"><div><h2><div class="dot" style="background:var(--po)"></div>Purchasing / Purchase Orders</h2>
+  <p>One PO covers multiple materials · Pending QTY tracked from original PR</p></div></div>
+  <div class="stats" id="sg-po"></div>
+  <div class="card">
+    <div class="card-hd"><span>⬇ PR ITEMS AWAITING PO</span></div>
+    <div class="tscroll"><table><thead><tr>
+      <th>PR#</th><th>Material#</th><th>Material</th><th>Unit</th><th>PR QTY</th><th>Already PO'd</th><th>⚠ Pending</th><th>Priority</th><th>Req On-Site</th><th>Action</th>
+    </tr></thead><tbody id="tb-po-in"></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span>📄 ALL PURCHASE ORDERS</span><input class="srch" placeholder="Search…" oninput="filt('tb-po',this.value)"></div>
+    <div class="tscroll"><table><thead><tr>
+      <th></th><th>PO#</th><th>PR#</th><th>Vendor</th><th>Materials</th><th>PO QTY</th><th>Shipped</th><th>GR'd</th><th>⚠ Pending GR</th><th>Inco</th><th>MOT</th><th>Date</th><th>Status</th>
+    </tr></thead><tbody id="tb-po"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ══ LOGISTICS ══ -->
+<div class="panel p-lg">
+  <div class="ph"><div><h2><div class="dot" style="background:var(--lg)"></div>Logistics</h2>
+  <p>Multiple containers per PO · Multiple POs per container · Pending GR shown after partial receipt</p></div></div>
+  <div class="stats" id="sg-lg"></div>
+  <div class="card">
+    <div class="card-hd"><span>🚚 POs WITH OUTSTANDING QTY (UNSHIPPED OR PENDING GR)</span></div>
+    <div class="tscroll"><table><thead><tr>
+      <th></th><th>PO#</th><th>Vendor</th><th>Materials</th><th>PO QTY</th><th>Shipped</th><th>GR'd</th><th>⚠ Unshipped</th><th>⚠ Pending GR</th><th>Action</th>
+    </tr></thead><tbody id="tb-lg-po"></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span>📦 ALL CONTAINERS</span><input class="srch" placeholder="Search…" oninput="filt('tb-shp',this.value)"></div>
+    <div class="tscroll"><table><thead><tr>
+      <th></th><th>Container#</th><th>POs</th><th>MBL# / Booking</th><th>MOT</th><th>Carrier</th><th>Origin</th><th>ETD</th><th>ETA</th><th>Dest WH</th>
+      <th>Cont. QTY</th><th>GR QTY</th><th>⚠ Cont. Pending</th><th>⚠ PO Pending</th><th>Days</th><th>Status</th><th>Action</th>
+    </tr></thead><tbody id="tb-shp"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ══ WAREHOUSE ══ -->
+<div class="panel p-wh">
+  <div class="ph"><div><h2><div class="dot" style="background:var(--wh)"></div>Warehouse (GR)</h2>
+  <p>Goods Receipt · Pending shown at container level AND full PO level</p></div></div>
+  <div class="stats" id="sg-wh"></div>
+  <div class="card">
+    <div class="card-hd"><span>🏭 INCOMING CONTAINERS</span><input class="srch" placeholder="Search…" oninput="filt('tb-wh',this.value)"></div>
+    <div class="tscroll"><table><thead><tr>
+      <th></th><th>Container#</th><th>POs</th><th>Carrier / MBL</th><th>MOT</th>
+      <th>Cont. QTY</th><th>GR QTY</th><th>Return QTY</th><th>⚠ Cont. Pending</th><th>⚠ Full PO Pending</th>
+      <th>ETA</th><th>Days</th><th>GR Status</th><th>Action</th>
+    </tr></thead><tbody id="tb-wh"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ══ SUPPLIER MASTER ══ -->
+<div class="panel p-ms">
+  <div class="ph"><div><h2>⚙ Supplier Master Data</h2><p>Editable · Auto-fills dropdowns across PR / PO / Logistics</p></div></div>
+  <div class="card">
+    <div class="card-hd"><span>🏭 VENDOR MASTER <span id="v-count" style="color:var(--t3);font-weight:400"></span></span>
+      <div style="display:flex;gap:8px">
+        <input class="srch" placeholder="Search vendors…" oninput="filt('tb-vendors',this.value)">
+        <button class="btn b-po sm" onclick="openVendorModal(-1)">+ Add Vendor</button>
+      </div>
+    </div>
+    <div class="tscroll"><table><thead><tr>
+      <th>Code</th><th>Vendor Name</th><th>Inco</th><th>MOT</th><th>Ship</th><th>Contract#</th><th>Status</th><th>Materials Supplied</th><th>Actions</th>
+    </tr></thead><tbody id="tb-vendors"></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span>📋 MATERIAL MASTER <span id="m-count" style="color:var(--t3);font-weight:400"></span></span>
+      <div style="display:flex;gap:8px">
+        <input class="srch" placeholder="Search materials…" oninput="filt('tb-mats',this.value)">
+        <button class="btn b-pr sm" onclick="openMatModal(-1)">+ Add Material</button>
+      </div>
+    </div>
+    <div class="tscroll"><table><thead><tr>
+      <th>Material#</th><th>Description</th><th>Unit</th><th>Category</th><th>Approved Vendors</th><th>Actions</th>
+    </tr></thead><tbody id="tb-mats"></tbody></table></div>
+  </div>
+</div>
+
+
+
+<!-- ══ MODAL: PR ══ -->
+<div id="m-pr" class="overlay" style="display:none">
+<div class="modal lg">
+  <button class="xclose" onclick="closeM('pr')">×</button>
+  <h3>🔵 Raise Purchase Request</h3>
+  <p class="msub">One PR holds multiple material lines. Each line tracks pending QTY independently.</p>
+  <div class="fg">
+    <div class="fl"><label>PR Title *</label><input class="fi" id="f-pr-title" placeholder="e.g. Q2 Raw Materials"></div>
+    <div class="fl"><label>Department *</label><input class="fi" id="f-pr-dept" placeholder="e.g. PMC-Planning"></div>
+    <div class="fl"><label>Raised By *</label><input class="fi" id="f-pr-by" placeholder="e.g. John Smith"></div>
+    <div class="fl"><label>Priority</label><select class="fsel" id="f-pr-pri"><option>Normal</option><option>High</option><option>Urgent</option></select></div>
+    <div class="fl"><label>PR Date</label><input class="fi" id="f-pr-date" type="date"></div>
+    <div class="fl"><label>Required On-Site Date</label><input class="fi" id="f-pr-rdate" type="date"></div>
+    <div class="fl"><label>VMI</label><select class="fsel" id="f-pr-vmi"><option>No</option><option>Yes</option></select></div>
+    <div class="fl"><label>Contract #</label><input class="fi" id="f-pr-contract" placeholder="e.g. C001"></div>
+  </div>
+  <div class="divider"></div>
+  <div class="slbl">MATERIAL LINE ITEMS</div>
+  <div class="ilist" id="pr-ilist"></div>
+  <button class="addbtn" onclick="addPRLine()">+ Add Material Line</button>
+  <div style="margin-top:12px"><div class="fl"><label>Remarks</label><textarea class="fta" id="f-pr-rmk" placeholder="Notes…"></textarea></div></div>
+  <div class="mactions">
+    <button class="btn b-gh" onclick="closeM('pr')">Cancel</button>
+    <button class="btn b-pr" onclick="subPR()">Submit PR →</button>
+  </div>
+</div></div>
+
+<!-- ══ MODAL: PO ══ -->
+<div id="m-po" class="overlay" style="display:none">
+<div class="modal lg">
+  <button class="xclose" onclick="closeM('po')">×</button>
+  <h3>🟡 Raise Purchase Order</h3>
+  <div class="msub" id="f-po-lbl">—</div>
+  <div id="f-po-warn"></div>
+  <div class="fg fg3">
+    <div class="fl"><label>Vendor *</label><select class="fsel" id="f-po-vendor" onchange="onVendorChange()"><option value="">— select —</option></select></div>
+    <div class="fl"><label>Vendor Code</label><input class="fi" id="f-po-vcode" readonly style="color:var(--t3)"></div>
+    <div class="fl"><label>Contract #</label><input class="fi" id="f-po-contract" placeholder="e.g. C001"></div>
+    <div class="fl"><label>PO Raised By</label><input class="fi" id="f-po-by" placeholder="Name"></div>
+    <div class="fl"><label>Inco Term</label><select class="fsel" id="f-po-inco"><option>EXW</option><option>FOB</option><option>CIF</option><option>CFR</option><option>DDP</option><option>DAP</option><option>FCA</option></select></div>
+    <div class="fl"><label>MOT</label><select class="fsel" id="f-po-mot"><option>Sea</option><option>Air</option><option>Road</option><option>Rail</option><option>Courier</option></select></div>
+    <div class="fl"><label>Shipping Method</label><select class="fsel" id="f-po-ship"><option>FCL</option><option>LCL</option><option>Air Freight</option><option>Express</option></select></div>
+    <div class="fl"><label>Currency</label><select class="fsel" id="f-po-cur"><option>USD</option><option>EUR</option><option>GBP</option><option>CNY</option><option>INR</option><option>AED</option></select></div>
+    <div class="fl"><label>Payment Terms</label><select class="fsel" id="f-po-terms"><option>30 Days Net</option><option>60 Days Net</option><option>Advance</option><option>LC</option><option>COD</option></select></div>
+    <div class="fl"><label>PO Date</label><input class="fi" id="f-po-date" type="date"></div>
+    <div class="fl"><label>Expected Delivery</label><input class="fi" id="f-po-del" type="date"></div>
+    <div class="fl"><label>Lead Time (days)</label><input class="fi" id="f-po-lead" type="number" placeholder="45"></div>
+  </div>
+  <div class="divider"></div>
+  <div class="slbl">SELECT MATERIALS TO INCLUDE IN THIS PO</div>
+  <div id="po-mat-list"></div>
+  <div style="margin-top:12px"><div class="fl"><label>PO Notes</label><textarea class="fta" id="f-po-notes" placeholder="Special instructions…"></textarea></div></div>
+  <div class="mactions">
+    <button class="btn b-gh" onclick="closeM('po')">Cancel</button>
+    <button class="btn b-po" onclick="subPO()">Issue PO →</button>
+  </div>
+</div></div>
+
+<!-- ══ MODAL: CONTAINER ══ -->
+<div id="m-shp" class="overlay" style="display:none">
+<div class="modal lg">
+  <button class="xclose" onclick="closeM('shp')">×</button>
+  <h3 id="shp-m-title">🟢 Create Container</h3>
+  <div class="msub" id="shp-m-sub">One container can cover multiple POs</div>
+  <div class="fg">
+    <div class="fl"><label>Container # *</label><input class="fi" id="f-shp-cno" placeholder="e.g. MSCU1234567"></div>
+    <div class="fl"><label>MBL # / AWB</label><input class="fi" id="f-shp-mbl" placeholder="e.g. MBLK20250001"></div>
+    <div class="fl"><label>Booking #</label><input class="fi" id="f-shp-book" placeholder="BK-20250099"></div>
+    <div class="fl"><label>Carrier *</label><input class="fi" id="f-shp-carrier" placeholder="e.g. Maersk"></div>
+    <div class="fl"><label>MOT</label><select class="fsel" id="f-shp-mode"><option>Sea</option><option>Air</option><option>Road</option><option>Rail</option><option>Courier</option></select></div>
+    <div class="fl"><label>Origin Port</label><input class="fi" id="f-shp-origin" placeholder="e.g. Shanghai"></div>
+    <div class="fl"><label>ETD</label><input class="fi" id="f-shp-etd" type="date"></div>
+    <div class="fl"><label>ETA *</label><input class="fi" id="f-shp-eta" type="date"></div>
+    <div class="fl"><label>Destination Port</label><input class="fi" id="f-shp-destport" placeholder="e.g. Los Angeles"></div>
+    <div class="fl"><label>Destination WH</label><input class="fi" id="f-shp-destwh" placeholder="e.g. WH-01"></div>
+    <div class="fl"><label>Status</label><select class="fsel" id="f-shp-status"><option>In Transit</option><option>Customs Clearance</option><option>Out for Delivery</option><option>Delayed</option></select></div>
+    <div class="fl"><label>Delay Flag</label><select class="fsel" id="f-shp-delay"><option>No</option><option>Yes</option></select></div>
+  </div>
+  <div class="divider"></div>
+  <div class="slbl">PO LINES IN THIS CONTAINER</div>
+  <div class="ilist" id="shp-ilist"></div>
+  <button class="addbtn" onclick="addShpLine()">+ Add PO to Container</button>
+  <div style="margin-top:12px"><div class="fl"><label>Notes</label><textarea class="fta" id="f-shp-notes" placeholder="Tracking info…"></textarea></div></div>
+  <div class="mactions">
+    <button class="btn b-gh" onclick="closeM('shp')">Cancel</button>
+    <button class="btn b-lg" onclick="subShp()">Save Container →</button>
+  </div>
+</div></div>
+
+<!-- ══ MODAL: GR ══ -->
+<div id="m-gr" class="overlay" style="display:none">
+<div class="modal lg">
+  <button class="xclose" onclick="closeM('gr')">×</button>
+  <h3>🟣 Goods Receipt</h3>
+  <div class="msub" id="gr-m-sub">—</div>
+  <div class="fg">
+    <div class="fl"><label>Received By *</label><input class="fi" id="f-gr-by" placeholder="Staff name"></div>
+    <div class="fl"><label>GR Date</label><input class="fi" id="f-gr-date" type="date"></div>
+    <div class="fl"><label>GRN Reference</label><input class="fi" id="f-gr-grn" placeholder="GRN-2025-001"></div>
+    <div class="fl"><label>Actual Delivery Date</label><input class="fi" id="f-gr-deldate" type="date"></div>
+    <div class="fl"><label>Shelving Date</label><input class="fi" id="f-gr-shelf" type="date"></div>
+    <div class="fl"><label>Condition</label><select class="fsel" id="f-gr-cond"><option>Good</option><option>Partial Damage</option><option>Short Delivery</option><option>Over Delivery</option></select></div>
+  </div>
+  <div class="divider"></div>
+  <div class="slbl">GR LINES — QTY RECEIVED PER MATERIAL</div>
+  <div class="ilist" id="gr-ilist"></div>
+  <button class="addbtn" onclick="addGRLine()">+ Add GR Line</button>
+  <div style="margin-top:12px"><div class="fl"><label>GR Notes</label><textarea class="fta" id="f-gr-notes" placeholder="Discrepancies, damage…"></textarea></div></div>
+  <div class="mactions">
+    <button class="btn b-gh" onclick="closeM('gr')">Cancel</button>
+    <button class="btn b-wh" onclick="subGR()">Confirm GR →</button>
+  </div>
+</div></div>
+
+<!-- ══ MODAL: VENDOR ══ -->
+<div id="m-vendor" class="overlay" style="display:none">
+<div class="modal lg">
+  <button class="xclose" onclick="closeM('vendor')">×</button>
+  <h3 id="vendor-m-title">🏭 Add Vendor</h3>
+  <p class="msub">Vendor details auto-fill the PO form when selected</p>
+  <input type="hidden" id="f-v-idx" value="-1">
+  <div class="fg fg3">
+    <div class="fl"><label>Vendor Code *</label><input class="fi" id="f-v-code" placeholder="V-013"></div>
+    <div class="fl full" style="grid-column:2/-1"><label>Vendor Name *</label><input class="fi" id="f-v-name" placeholder="e.g. ABC Chemicals"></div>
+    <div class="fl"><label>Inco Term</label><select class="fsel" id="f-v-inco"><option>EXW</option><option>FOB</option><option>CIF</option><option>CFR</option><option>DDP</option><option>DAP</option><option>FCA</option></select></div>
+    <div class="fl"><label>MOT</label><select class="fsel" id="f-v-mot"><option>Sea</option><option>Air</option><option>Road</option><option>Rail</option></select></div>
+    <div class="fl"><label>Shipping Method</label><select class="fsel" id="f-v-ship"><option>FCL</option><option>LCL</option><option>Air Freight</option><option>Express</option></select></div>
+    <div class="fl"><label>Contract #</label><input class="fi" id="f-v-contract" placeholder="C001"></div>
+    <div class="fl"><label>SAP Contract #</label><input class="fi" id="f-v-sap"></div>
+    <div class="fl"><label>Lead Time (days)</label><input class="fi" id="f-v-lead" type="number"></div>
+    <div class="fl"><label>Status</label><select class="fsel" id="f-v-status"><option>Active</option><option>Inactive</option><option>Cancelled</option></select></div>
+    <div class="fl"><label>Payment Terms</label><select class="fsel" id="f-v-terms"><option>30 Days Net</option><option>60 Days Net</option><option>Advance</option><option>LC</option><option>COD</option></select></div>
+    <div class="fl"><label>VMI</label><select class="fsel" id="f-v-vmi"><option>No</option><option>Yes</option></select></div>
+    <div class="fl full"><label>Notes</label><textarea class="fta" id="f-v-notes" style="min-height:48px"></textarea></div>
+  </div>
+  <div class="divider"></div>
+  <div class="slbl">MATERIALS SUPPLIED</div>
+  <div id="v-mat-checks" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;max-height:220px;overflow-y:auto"></div>
+  <div class="mactions">
+    <button class="btn b-gh" onclick="closeM('vendor')">Cancel</button>
+    <button class="btn b-po" onclick="saveVendor()">Save Vendor →</button>
+  </div>
+</div></div>
+
+<!-- ══ MODAL: MATERIAL ══ -->
+<div id="m-mat" class="overlay" style="display:none">
+<div class="modal lg">
+  <button class="xclose" onclick="closeM('mat')">×</button>
+  <h3 id="mat-m-title">📋 Add Material</h3>
+  <p class="msub">Material auto-fills PR form and filters vendor dropdowns</p>
+  <input type="hidden" id="f-m-idx" value="-1">
+  <div class="fg">
+    <div class="fl"><label>Material# *</label><input class="fi" id="f-m-matno" placeholder="MAT-045"></div>
+    <div class="fl"><label>Description *</label><input class="fi" id="f-m-name" placeholder="e.g. Silver Paste"></div>
+    <div class="fl"><label>Unit</label><select class="fsel" id="f-m-unit"><option>pc</option><option>Pcs</option><option>Kg</option><option>kg</option><option>KG</option><option>MT</option><option>Ltr</option><option>Mtr</option><option>Box</option><option>Roll</option><option>Set</option></select></div>
+    <div class="fl"><label>Category</label><select class="fsel" id="f-m-cat"><option>Chemical</option><option>Gas</option><option>Consumable</option><option>Paste / Metal</option><option>Packaging</option><option>Equipment Part</option><option>Other</option></select></div>
+    <div class="fl"><label>MOQ</label><input class="fi" id="f-m-moq" type="number"></div>
+    <div class="fl"><label>Reference Price</label><input class="fi" id="f-m-price" type="number"></div>
+    <div class="fl full"><label>Notes</label><textarea class="fta" id="f-m-notes" style="min-height:48px"></textarea></div>
+  </div>
+  <div class="divider"></div>
+  <div class="slbl">APPROVED VENDORS</div>
+  <div id="m-vendor-checks" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;max-height:200px;overflow-y:auto"></div>
+  <div class="mactions">
+    <button class="btn b-gh" onclick="closeM('mat')">Cancel</button>
+    <button class="btn b-pr" onclick="saveMat()">Save Material →</button>
+  </div>
+</div></div>
+
+<script>
+// ════ TAB SWITCHING ════
+function ST(t){ document.body.setAttribute('data-tab', t); }
+
+// ════ STATE ════
+var D={prs:[],pos:[],shps:[],pc:1000,oc:5000,sc:9000};
+var CUR_PR=null,CUR_SHP=null,EDIT_SHP=null;
+var prN=0,shpN=0,grN=0;
+
+// ════ MASTER DATA ════
+var VENDORS=[
+  {code:'V-001',name:'Solvay',inco:'EXW',mot:'Road',ship:'LCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['Texturing ADD1','Acid Clean ADD7','H2O2 Reducing ADD3','Pyramid rounding ADD4','Polishing (SDE) ADD5','Rework ADD8','HCL','JNF','HF','NaOH','Transene','H2O2']},
+  {code:'V-002',name:'Air Liquide',inco:'EXW',mot:'Road',ship:'LCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['SiH4','PH3/H2 (2% PH3)','B2H6/H2 (2% B2H6)','N2O','NF3','Ar/H2','N2','O2','Ar','H2']},
+  {code:'V-003',name:'Air Gas',inco:'EXW',mot:'Road',ship:'LCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['N2','O2','Ar','H2','SiH4']},
+  {code:'V-004',name:'Linde',inco:'EXW',mot:'Road',ship:'LCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['N2','O2','Ar','H2','NF3']},
+  {code:'V-005',name:'Synix',inco:'EXW',mot:'Sea',ship:'FCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['SiH4','PH3/H2 (2% PH3)','B2H6/H2 (2% B2H6)']},
+  {code:'V-006',name:'BOT',inco:'EXW',mot:'Sea',ship:'FCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['SiH4','HF','HCL','Texturing ADD1','Acid Clean ADD7']},
+  {code:'V-007',name:'iSilver',inco:'EXW',mot:'Sea',ship:'FCL',contract:'C001',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['1# Rear Finger (AgCu)','2&4 Rear and Front Busbar (Ag)','3# Front Finger (AgCu)','2# Rear Busbar','4# Front Busbar']},
+  {code:'V-008',name:'Betely',inco:'EXW',mot:'Sea',ship:'FCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['Indium Oxide Front target','Indium Oxide Backside target']},
+  {code:'V-009',name:'Lebang',inco:'EXW',mot:'Sea',ship:'FCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['2# Rear Busbar','4# Front Busbar','1# Rear Finger','3# Front Finger']},
+  {code:'V-010',name:'Daxiang',inco:'EXW',mot:'Sea',ship:'FCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['1# Rear Finger','3# Front Finger','2# Rear Busbar','4# Front Busbar']},
+  {code:'V-011',name:'Jinzhuang',inco:'EXW',mot:'Sea',ship:'FCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['Packing Box/525*310*265/Corrugatepaper','Material/513*294*230/EPE/Lining','Material/513*294*20/EPE/Top Lining','Material/205*122*32.5/EPS/Paperbox','Material/182.2*105*3/PP/Hollow boards','Material/182.2*105*0.12/paper/sulfulfree','Material/200*230*0.05//Pebag']},
+  {code:'V-012',name:'HUAN',inco:'EXW',mot:'Sea',ship:'FCL',contract:'',sap:'',lead:'',status:'Active',terms:'30 Days Net',vmi:'No',notes:'',materials:['Fiberglass Squeegee 70A','Fiberglass Squeegee 75A','Carbon Fiber Squeegee 75A','Paper Rolls']}
+];
+var MATERIALS=[
+  {matno:'MAT-001',name:'Wafer',unit:'pc',cat:'Consumable',vendors:['Air Liquide','Air Gas','Linde']},
+  {matno:'MAT-002',name:'Texturing ADD1',unit:'Kg',cat:'Chemical',vendors:['Solvay','BOT']},
+  {matno:'MAT-003',name:'Acid Clean ADD7',unit:'Kg',cat:'Chemical',vendors:['Solvay','BOT']},
+  {matno:'MAT-004',name:'H2O2 Reducing ADD3',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-005',name:'Pyramid rounding ADD4',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-006',name:'Polishing (SDE) ADD5',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-007',name:'Rework ADD8',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-008',name:'HCL',unit:'Kg',cat:'Chemical',vendors:['Solvay','BOT']},
+  {matno:'MAT-009',name:'JNF',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-010',name:'HF',unit:'Kg',cat:'Chemical',vendors:['Solvay','BOT']},
+  {matno:'MAT-011',name:'NaOH',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-012',name:'Transene',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-013',name:'H2O2',unit:'Kg',cat:'Chemical',vendors:['Solvay']},
+  {matno:'MAT-014',name:'SiH4',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Air Gas','Synix','BOT']},
+  {matno:'MAT-015',name:'PH3/H2 (2% PH3)',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Synix']},
+  {matno:'MAT-016',name:'B2H6/H2 (2% B2H6)',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Synix']},
+  {matno:'MAT-017',name:'N2O',unit:'Kg',cat:'Gas',vendors:['Air Liquide']},
+  {matno:'MAT-018',name:'NF3',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Linde']},
+  {matno:'MAT-019',name:'Ar/H2',unit:'Kg',cat:'Gas',vendors:['Air Liquide']},
+  {matno:'MAT-020',name:'N2',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Air Gas','Linde']},
+  {matno:'MAT-021',name:'O2',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Air Gas','Linde']},
+  {matno:'MAT-022',name:'Ar',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Air Gas','Linde']},
+  {matno:'MAT-023',name:'H2',unit:'Kg',cat:'Gas',vendors:['Air Liquide','Air Gas','Linde']},
+  {matno:'MAT-024',name:'Indium Oxide Front target',unit:'kg',cat:'Paste / Metal',vendors:['Betely']},
+  {matno:'MAT-025',name:'Indium Oxide Backside target',unit:'kg',cat:'Paste / Metal',vendors:['Betely']},
+  {matno:'MAT-026',name:'1# Rear Finger (AgCu)',unit:'KG',cat:'Paste / Metal',vendors:['iSilver']},
+  {matno:'MAT-027',name:'2&4 Rear and Front Busbar (Ag)',unit:'KG',cat:'Paste / Metal',vendors:['iSilver']},
+  {matno:'MAT-028',name:'3# Front Finger (AgCu)',unit:'KG',cat:'Paste / Metal',vendors:['iSilver']},
+  {matno:'MAT-029',name:'2# Rear Busbar',unit:'KG',cat:'Paste / Metal',vendors:['iSilver','Lebang','Daxiang']},
+  {matno:'MAT-030',name:'4# Front Busbar',unit:'KG',cat:'Paste / Metal',vendors:['iSilver','Lebang','Daxiang']},
+  {matno:'MAT-031',name:'1# Rear Finger',unit:'KG',cat:'Paste / Metal',vendors:['Lebang','Daxiang']},
+  {matno:'MAT-032',name:'3# Front Finger',unit:'KG',cat:'Paste / Metal',vendors:['Lebang','Daxiang']},
+  {matno:'MAT-033',name:'Paper Rolls',unit:'pc',cat:'Consumable',vendors:['HUAN']},
+  {matno:'MAT-034',name:'Fiberglass Squeegee 70A',unit:'pc',cat:'Consumable',vendors:['HUAN']},
+  {matno:'MAT-035',name:'Fiberglass Squeegee 75A',unit:'pc',cat:'Consumable',vendors:['HUAN']},
+  {matno:'MAT-036',name:'Carbon Fiber Squeegee 75A',unit:'pc',cat:'Consumable',vendors:['HUAN']},
+  {matno:'MAT-037',name:'Packing Box/525*310*265/Corrugatepaper',unit:'pc',cat:'Packaging',vendors:['Jinzhuang']},
+  {matno:'MAT-038',name:'Material/513*294*230/EPE/Lining',unit:'pc',cat:'Packaging',vendors:['Jinzhuang']},
+  {matno:'MAT-039',name:'Material/513*294*20/EPE/Top Lining',unit:'pc',cat:'Packaging',vendors:['Jinzhuang']},
+  {matno:'MAT-040',name:'Material/205*122*32.5/EPS/Paperbox',unit:'pc',cat:'Packaging',vendors:['Jinzhuang']},
+  {matno:'MAT-041',name:'Material/182.2*105*3/PP/Hollow boards',unit:'pc',cat:'Packaging',vendors:['Jinzhuang']},
+  {matno:'MAT-042',name:'Material/182.2*105*0.12/paper/sulfulfree',unit:'pc',cat:'Packaging',vendors:['Jinzhuang']},
+  {matno:'MAT-043',name:'Material/200*230*0.05//Pebag',unit:'pc',cat:'Packaging',vendors:['Jinzhuang']},
+  {matno:'MAT-044',name:'Test Wafers/HJT/N-Mono/182.2X105mm',unit:'pc',cat:'Other',vendors:['Betely','iSilver']}
+];
+
+// ════ UTILS ════
+function td(){return new Date().toISOString().split('T')[0];}
+function fmt(d){return d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}):'—';}
+function dLeft(e){return e?Math.ceil((new Date(e+'T12:00:00')-new Date())/86400000):null;}
+function fmtD(d,s){
+  if(s==='GR Complete') return '<span style="color:var(--grn)">✓</span>';
+  if(d===null) return '—';
+  if(d===0) return '<span style="color:var(--ylw);font-weight:700">TODAY</span>';
+  if(d<0) return '<span style="color:var(--red)">'+Math.abs(d)+'d late</span>';
+  return '<span style="color:'+(d<=3?'var(--ylw)':'var(--t2)')+'">'+d+'d</span>';
+}
+function pC(p){return p==='Urgent'?'color:var(--red);font-weight:700':p==='High'?'color:var(--ylw);font-weight:600':'color:var(--t2)';}
+function pill(s){
+  var m={'Awaiting PO':'p-await','Partial PO':'p-partial','PO Issued':'p-po','In Transit':'p-transit',
+    'Customs Clearance':'p-customs','Out for Delivery':'p-transit','GR Partial':'p-partial',
+    'GR Complete':'p-recv','Received':'p-recv','Delayed':'p-delay','Partially Shipped':'p-partial'};
+  return '<span class="pill '+(m[s]||'p-await')+'"><i></i>'+s+'</span>';
+}
+function qbar(v,t,col){
+  var p=t>0?Math.min(100,Math.round(v/t*100)):0;
+  return '<div class="qb"><div class="qb-bg"><div class="qb-fill" style="width:'+p+'%;background:'+col+'"></div></div><span class="qb-txt">'+v+'/'+t+'</span></div>';
+}
+function ptag(n,u,cls){
+  if(n<=0) return '<span class="ok">✓</span>';
+  return '<span class="pt '+(cls||'')+'">⚠ '+n+(u?' '+u:'')+'</span>';
+}
+function g(id){return document.getElementById(id);}
+function gv(id){var e=g(id);return e?e.value:'';}
+function sv(id,v){var e=g(id);if(e)e.value=v==null?'':v;}
+function toast(ico,msg){
+  var b=g('toasts'),t=document.createElement('div');
+  t.className='toast';t.innerHTML='<span class="ti">'+ico+'</span><span class="tm">'+msg+'</span>';
+  b.appendChild(t);
+  setTimeout(function(){t.style.transition='opacity .4s';t.style.opacity='0';setTimeout(function(){t.remove();},400);},3500);
+}
+function openM(id){var e=g('m-'+id);if(e)e.style.display='flex';}
+function closeM(id){var e=g('m-'+id);if(e)e.style.display='none';}
+function filt(tbId,q){
+  q=q.toLowerCase();
+  var tb=g(tbId);if(!tb)return;
+  tb.querySelectorAll('tr').forEach(function(r){
+    if(r.id&&r.id.indexOf('xr_')===0)return;
+    r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?'':'none';
+  });
+}
+function xp(xid){
+  var row=g('xr_'+xid),btn=g('xb_'+xid);if(!row)return;
+  var open=row.style.display!=='none';
+  row.style.display=open?'none':'table-row';
+  if(btn)btn.classList.toggle('on',!open);
+}
+
+// ════ QTY CALCS ════
+function prPOd(prId,idx){
+  return D.pos.reduce(function(a,po){
+    var l=(po.lines||[]).find(function(l){return l.prId===prId&&l.itemIdx===idx;});
+    return a+(l?l.qty||0:0);
+  },0);
+}
+function lineShipped(poId,key){
+  return D.shps.reduce(function(a,s){
+    var l=(s.poLines||[]).find(function(l){return l.poId===poId&&l.lineKey===key;});
+    return a+(l?l.qty||0:0);
+  },0);
+}
+function lineGRd(poId,key){
+  return D.shps.reduce(function(a,s){
+    var l=(s.poLines||[]).find(function(l){return l.poId===poId&&l.lineKey===key;});
+    return a+(l?l.grQty||0:0);
+  },0);
+}
+function poShipped(poId){
+  var po=D.pos.find(function(p){return p.id===poId;})||{lines:[]};
+  return (po.lines||[]).reduce(function(a,l){return a+lineShipped(poId,l.key);},0);
+}
+function poGRd(poId){
+  var po=D.pos.find(function(p){return p.id===poId;})||{lines:[]};
+  return (po.lines||[]).reduce(function(a,l){return a+lineGRd(poId,l.key);},0);
+}
+function poTotalQty(po){return(po.lines||[]).reduce(function(a,l){return a+(l.qty||0);},0);}
+function shpTotal(s){return(s.poLines||[]).reduce(function(a,l){return a+(l.qty||0);},0);}
+function shpGRd(s){return(s.poLines||[]).reduce(function(a,l){return a+(l.grQty||0);},0);}
+function shpReturnQty(s){return(s.grLines||[]).reduce(function(a,l){return a+(l.returnQty||0);},0);}
+
+function prStatus(pr){
+  var items=pr.items||[],myPOs=D.pos.filter(function(p){return p.prId===pr.id;});
+  if(!items.length||!myPOs.length) return 'Awaiting PO';
+  var totReq=items.reduce(function(a,it){return a+(it.qty||0);},0);
+  var totPOd=items.reduce(function(a,_,i){return a+prPOd(pr.id,i);},0);
+  var totGR=myPOs.reduce(function(a,p){return a+poGRd(p.id);},0);
+  var totPO=myPOs.reduce(function(a,p){return a+poTotalQty(p);},0);
+  if(totPO>0&&totGR>=totPO) return 'GR Complete';
+  var anyShip=D.shps.some(function(s){return(s.poLines||[]).some(function(l){return myPOs.some(function(p){return p.id===l.poId;});});});
+  if(anyShip) return 'In Transit';
+  if(totPOd>=totReq) return 'PO Issued';
+  if(totPOd>0) return 'Partial PO';
+  return 'Awaiting PO';
+}
+function poStatus(po){
+  var tot=poTotalQty(po),gr=poGRd(po.id),sh=poShipped(po.id);
+  if(tot>0&&gr>=tot) return 'GR Complete';
+  if(gr>0) return 'GR Partial';
+  if(tot>0&&sh>=tot) return 'In Transit';
+  if(sh>0) return 'Partially Shipped';
+  return 'PO Issued';
+}
+function shpStatus(s){
+  if(s.status==='Delayed') return 'Delayed';
+  var tot=shpTotal(s),gr=shpGRd(s);
+  if(tot>0&&gr>=tot) return 'GR Complete';
+  if(gr>0) return 'GR Partial';
+  return s.status||'In Transit';
+}
+
+function sc(lbl,v,col,sub){
+  return '<div class="sc"><div class="lbl">'+lbl+'</div><div class="val" style="color:'+col+'">'+v+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
+}
+
+// ════ RENDER ALL ════
+function R(){rDash();rPR();rPO();rLG();rWH();rMaster();rBadges();}
+
+// ── DASHBOARD ──
+function rDash(){
+  var openPR=D.prs.filter(function(p){return prStatus(p)!=='GR Complete';}).length;
+  var pendItems=D.prs.reduce(function(a,pr){return a+(pr.items||[]).reduce(function(b,it,i){return b+(prPOd(pr.id,i)<it.qty?1:0);},0);},0);
+  var inT=D.shps.filter(function(s){return['In Transit','Customs Clearance','Out for Delivery'].indexOf(shpStatus(s))>-1;}).length;
+  var del=D.shps.filter(function(s){return shpStatus(s)==='Delayed';}).length;
+  var grC=D.shps.filter(function(s){return shpStatus(s)==='GR Complete';}).length;
+  var td2=td(),arr=D.shps.filter(function(s){return s.eta===td2&&shpStatus(s)!=='GR Complete';}).length;
+  g('d-kpis').innerHTML=
+    '<div class="dc"><div class="dl">Open PRs</div><div class="dv" style="color:var(--pr)">'+openPR+'</div><div class="ds">'+D.prs.length+' total</div></div>'+
+    '<div class="dc"><div class="dl">Items Awaiting PO</div><div class="dv" style="color:var(--po)">'+pendItems+'</div><div class="ds">'+D.pos.length+' POs issued</div></div>'+
+    '<div class="dc"><div class="dl">In Transit</div><div class="dv" style="color:var(--lg)">'+inT+'</div><div class="ds">'+D.shps.length+' containers</div></div>'+
+    '<div class="dc"><div class="dl">Arriving Today</div><div class="dv" style="color:var(--ylw)">'+arr+'</div><div class="ds">prep needed</div></div>'+
+    '<div class="dc"><div class="dl">Delayed</div><div class="dv" style="color:var(--red)">'+del+'</div><div class="ds">action needed</div></div>'+
+    '<div class="dc"><div class="dl">GR Complete</div><div class="dv" style="color:var(--grn)">'+grC+'</div><div class="ds">containers done</div></div>';
+  g('d-pipe').innerHTML=
+    '<div class="ps"><div class="pv" style="color:var(--pr)">'+D.prs.length+'</div><div class="pl">PRs RAISED</div></div>'+
+    '<div class="ps"><div class="pv" style="color:var(--po)">'+D.pos.length+'</div><div class="pl">POs ISSUED</div></div>'+
+    '<div class="ps"><div class="pv" style="color:var(--lg)">'+D.shps.length+'</div><div class="pl">CONTAINERS</div></div>'+
+    '<div class="ps"><div class="pv" style="color:var(--grn)">'+grC+'</div><div class="pl">GR COMPLETE</div></div>';
+  var alerts='';
+  if(del) alerts+='<div style="background:var(--red1);border:1px solid rgba(244,114,114,.3);border-radius:8px;padding:11px 15px;font-size:11px;font-family:var(--mono);color:var(--red);display:flex;gap:8px;margin-bottom:10px">🚨 '+del+' container(s) DELAYED</div>';
+  g('d-alerts').innerHTML=alerts;
+  var paPO=D.pos.filter(function(p){var t=poTotalQty(p);return t>0&&poGRd(p.id)<t;}).length;
+  var paLG=D.shps.filter(function(s){return shpStatus(s)!=='GR Complete'&&shpTotal(s)>0;}).length;
+  var paWH=D.shps.filter(function(s){return s.eta&&shpStatus(s)!=='GR Complete'&&shpTotal(s)>0;}).length;
+  g('d-pending').innerHTML=
+    '<div class="pa" style="background:var(--pr2);border:1px solid var(--pr1)"><span style="font-size:11px;font-family:var(--mono);color:var(--pr)">🔵 Purchasing — items need PO</span><span style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--pr)">'+pendItems+'</span></div>'+
+    '<div class="pa" style="background:var(--po2);border:1px solid var(--po1)"><span style="font-size:11px;font-family:var(--mono);color:var(--po)">🟡 POs with outstanding QTY</span><span style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--po)">'+paPO+'</span></div>'+
+    '<div class="pa" style="background:var(--lg2);border:1px solid var(--lg1)"><span style="font-size:11px;font-family:var(--mono);color:var(--lg)">🟢 Containers pending GR</span><span style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--lg)">'+paLG+'</span></div>'+
+    '<div class="pa" style="background:var(--wh2);border:1px solid var(--wh1)"><span style="font-size:11px;font-family:var(--mono);color:var(--wh)">🟣 Warehouse incoming</span><span style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--wh)">'+paWH+'</span></div>';
+  // ── TABLE 1: PR QTY TRACKER ──
+  var rows=[];
+  D.prs.forEach(function(pr){
+    var itemCount=(pr.items||[]).length;
+    (pr.items||[]).forEach(function(it,i){
+      var req=it.qty||0;
+      var podb=prPOd(pr.id,i);
+      var ppPO=Math.max(0,req-podb);
+      var myPOs=D.pos.filter(function(p){return p.prId===pr.id&&(p.lines||[]).some(function(l){return l.itemIdx===i;});});
+      var sh=myPOs.reduce(function(a,p){return a+(p.lines||[]).reduce(function(b,l){return l.itemIdx===i?b+lineShipped(p.id,l.key):b;},0);},0);
+      var gr=myPOs.reduce(function(a,p){return a+(p.lines||[]).reduce(function(b,l){return l.itemIdx===i?b+lineGRd(p.id,l.key):b;},0);},0);
+      var ret=myPOs.reduce(function(a,p){return a+(p.lines||[]).reduce(function(b,l){
+        if(l.itemIdx!==i)return b;
+        return b+D.shps.reduce(function(c,s){var sl=(s.poLines||[]).find(function(x){return x.poId===p.id&&x.lineKey===l.key;});return c+(sl?sl.returnQty||0:0);},0);
+      },0);},0);
+      var ppGR=Math.max(0,podb-gr);
+      var grPct=podb>0?Math.round(gr/podb*100):0;
+      var st=podb===0?'Awaiting PO':gr>=req?'GR Complete':sh>0?'In Transit':'PO Issued';
+      var isFirst=i===0;
+      var prCell=isFirst?'<td class="mn" style="color:var(--pr);vertical-align:top" rowspan="'+itemCount+'">'+pr.id+'</td>':'';
+      rows.push('<tr class="'+(pr.priority==='Urgent'?'urg':'')+'">'+
+        prCell+
+        '<td class="mn" style="color:var(--t3)">'+it.matno+'</td>'+
+        '<td><strong>'+it.name+'</strong></td>'+
+        '<td class="mn">'+it.unit+'</td>'+
+        '<td class="mn"><strong>'+req+'</strong></td>'+
+        '<td class="mn" style="color:var(--po);background:#fef9ec">'+podb+'</td>'+
+        '<td style="background:#fef9ec">'+ptag(ppPO,it.unit)+'</td>'+
+        '<td class="mn" style="color:var(--lg);background:#f0fdf4">'+sh+'</td>'+
+        '<td class="mn" style="color:var(--grn);background:#eff6ff">'+gr+'</td>'+
+        '<td class="mn" style="color:var(--red);background:#eff6ff">'+(ret>0?ret:'—')+'</td>'+
+        '<td style="background:#eff6ff">'+ptag(ppGR,it.unit,'pt-po')+'</td>'+
+        '<td style="background:#eff6ff">'+
+          '<div style="display:flex;align-items:center;gap:6px">'+
+            '<div style="flex:1;background:#e5e7eb;border-radius:3px;height:5px;overflow:hidden;min-width:40px"><div style="width:'+grPct+'%;height:100%;background:'+(grPct>=100?'var(--grn)':grPct>50?'var(--po)':'var(--red)')+'"></div></div>'+
+            '<span class="mn" style="font-size:10px;color:var(--t2)">'+grPct+'%</span>'+
+          '</div>'+
+        '</td>'+
+        '<td>'+pill(st)+'</td>'+
+      '</tr>');
+    });
+  });
+  g('d-qty').innerHTML=rows.length?rows.join(''):'<tr><td colspan="13"><div class="empty"><div class="eico">📊</div><div class="etxt">No PRs yet</div></div></td></tr>';
+
+  // ── TABLE 2: PO QTY TRACKER ──
+  var poRows=[];
+  D.pos.forEach(function(po){
+    var lineCount=(po.lines||[]).length;
+    (po.lines||[]).forEach(function(l,li){
+      var poQty=l.qty||0;
+      var sh=lineShipped(po.id,l.key);
+      var gr=lineGRd(po.id,l.key);
+      var ret=D.shps.reduce(function(a,s){var sl=(s.poLines||[]).find(function(x){return x.poId===po.id&&x.lineKey===l.key;});return a+(sl?sl.returnQty||0:0);},0);
+      var ppShip=Math.max(0,poQty-sh);
+      var ppGR=Math.max(0,poQty-gr);
+      var grPct=poQty>0?Math.round(gr/poQty*100):0;
+      var st=gr>=poQty&&poQty>0?'GR Complete':gr>0?'GR Partial':sh>=poQty&&poQty>0?'In Transit':sh>0?'Partially Shipped':'PO Issued';
+      // containers for this line
+      var conts=D.shps.filter(function(s){return(s.poLines||[]).some(function(x){return x.poId===po.id&&x.lineKey===l.key;});}).map(function(s){return s.cno;}).join(', ')||'—';
+      var isFirst=li===0;
+      var poCell=isFirst?'<td class="mn" style="color:var(--po);vertical-align:top" rowspan="'+lineCount+'">'+po.id+'</td>'+
+        '<td class="mn" style="color:var(--pr);vertical-align:top" rowspan="'+lineCount+'">'+po.prId+'</td>'+
+        '<td style="font-size:11px;vertical-align:top" rowspan="'+lineCount+'"><strong>'+po.vendor+'</strong></td>':'';
+      poRows.push('<tr>'+
+        poCell+
+        '<td style="font-size:12px"><strong>'+l.matName+'</strong></td>'+
+        '<td class="mn">'+l.unit+'</td>'+
+        '<td class="mn" style="color:var(--po);background:#fef9ec"><strong>'+poQty+'</strong></td>'+
+        '<td class="mn" style="color:var(--lg);background:#f0fdf4">'+sh+'</td>'+
+        '<td style="background:#f0fdf4">'+ptag(ppShip)+'</td>'+
+        '<td class="mn" style="color:var(--grn);background:#eff6ff">'+gr+'</td>'+
+        '<td class="mn" style="color:var(--red);background:#eff6ff">'+(ret>0?ret:'—')+'</td>'+
+        '<td style="background:#eff6ff">'+ptag(ppGR,'','pt-po')+'</td>'+
+        '<td style="background:#eff6ff">'+
+          '<div style="display:flex;align-items:center;gap:6px">'+
+            '<div style="flex:1;background:#e5e7eb;border-radius:3px;height:5px;overflow:hidden;min-width:40px"><div style="width:'+grPct+'%;height:100%;background:'+(grPct>=100?'var(--grn)':grPct>50?'var(--po)':'var(--red)')+'"></div></div>'+
+            '<span class="mn" style="font-size:10px;color:var(--t2)">'+grPct+'%</span>'+
+          '</div>'+
+        '</td>'+
+        '<td class="mn" style="font-size:10px;color:var(--t3)">'+conts+'</td>'+
+        '<td>'+pill(st)+'</td>'+
+      '</tr>');
+    });
+  });
+  g('d-po-qty').innerHTML=poRows.length?poRows.join(''):'<tr><td colspan="14"><div class="empty"><div class="eico">📄</div><div class="etxt">No POs issued yet</div></div></td></tr>';
+}
+
+// ── PR ──
+function rPR(){
+  var tot=D.prs.length,aw=D.prs.filter(function(p){return prStatus(p)==='Awaiting PO';}).length;
+  var tr=D.prs.filter(function(p){return prStatus(p)==='In Transit';}).length;
+  var gr=D.prs.filter(function(p){return prStatus(p)==='GR Complete';}).length;
+  g('sg-pr').innerHTML=sc('Total PRs',tot,'var(--pr)')+sc('Awaiting PO',aw,'var(--po)')+sc('In Transit',tr,'var(--lg)')+sc('GR Complete',gr,'var(--grn)');
+  if(!D.prs.length){g('tb-pr').innerHTML='<tr><td colspan="10"><div class="empty"><div class="eico">📋</div><div class="etxt">No PRs yet</div><div class="esub">Click Raise PR</div></div></td></tr>';return;}
+  g('tb-pr').innerHTML=D.prs.map(function(pr){
+    var st=prStatus(pr),items=pr.items||[];
+    var totR=items.reduce(function(a,it){return a+(it.qty||0);},0);
+    var totP=items.reduce(function(a,_,i){return a+prPOd(pr.id,i);},0);
+    var pend=Math.max(0,totR-totP);
+    var xid='pr_'+pr.id.replace(/\W/g,'_');
+    return '<tr class="'+(pr.priority==='Urgent'?'urg':'')+'">'+
+      '<td><button class="xb" id="xb_'+xid+'" onclick="xp(\''+xid+'\')">▶</button></td>'+
+      '<td class="mn" style="color:var(--pr)">'+pr.id+'</td>'+
+      '<td><strong>'+pr.title+'</strong></td>'+
+      '<td class="mn">'+items.length+' line'+(items.length!==1?'s':'')+'</td>'+
+      '<td style="font-size:11px">'+pr.dept+'<br><span style="color:var(--t3)">'+pr.by+'</span></td>'+
+      '<td class="mn" style="color:var(--t3)">'+fmt(pr.prDate)+'</td>'+
+      '<td class="mn" style="color:'+(pr.rdate?'var(--ylw)':'var(--t3)')+'">'+fmt(pr.rdate)+'</td>'+
+      '<td><span style="'+pC(pr.priority)+'">'+pr.priority+'</span></td>'+
+      '<td>'+pill(st)+'</td>'+
+      '<td>'+qbar(totP,totR,'var(--po)')+(pend>0?'<div style="margin-top:2px">'+ptag(pend,'pending')+'</div>':'')+'</td>'+
+    '</tr>'+
+    '<tr id="xr_'+xid+'" style="display:none"><td colspan="10"><div class="sub-wrap"><div class="sub-card"><table>'+
+    '<thead><tr><th>#</th><th>Material#</th><th>Description</th><th>Unit</th><th>PR QTY</th><th>PO\'d</th><th>⚠ Pending</th></tr></thead>'+
+    '<tbody>'+items.map(function(it,i){var p=prPOd(pr.id,i),pn=Math.max(0,it.qty-p);
+      return '<tr><td>'+(i+1)+'</td><td class="mn" style="color:var(--t3)">'+it.matno+'</td><td><strong>'+it.name+'</strong></td><td class="mn">'+it.unit+'</td><td class="mn">'+it.qty+'</td><td class="mn" style="color:var(--po)">'+p+'</td><td>'+ptag(pn,it.unit)+'</td></tr>';
+    }).join('')+'</tbody></table></div></div></td></tr>';
+  }).join('');
+}
+
+// ── PO ──
+function rPO(){
+  var tot=D.pos.length,psh=D.pos.filter(function(p){var t=poTotalQty(p);return t>0&&poGRd(p.id)<t;}).length;
+  var gr=D.pos.filter(function(p){var t=poTotalQty(p);return t>0&&poGRd(p.id)>=t;}).length;
+  g('sg-po').innerHTML=sc('Total POs',tot,'var(--po)')+sc('Pending GR',psh,'var(--ylw)')+sc('GR Complete',gr,'var(--grn)');
+  var incR=[];
+  D.prs.forEach(function(pr){
+    (pr.items||[]).forEach(function(it,i){
+      var podb=prPOd(pr.id,i),pend=Math.max(0,(it.qty||0)-podb);
+      if(pend>0) incR.push('<tr class="'+(pr.priority==='Urgent'?'urg':'')+'">'+
+        '<td class="mn" style="color:var(--pr)">'+pr.id+'</td>'+
+        '<td class="mn" style="color:var(--t3)">'+it.matno+'</td>'+
+        '<td><strong>'+it.name+'</strong></td>'+
+        '<td class="mn">'+it.unit+'</td>'+
+        '<td class="mn">'+it.qty+'</td>'+
+        '<td class="mn" style="color:var(--po)">'+podb+'</td>'+
+        '<td>'+ptag(pend,it.unit)+'</td>'+
+        '<td><span style="'+pC(pr.priority)+'">'+pr.priority+'</span></td>'+
+        '<td class="mn" style="color:var(--t3)">'+fmt(pr.rdate)+'</td>'+
+        '<td><button class="btn b-po sm" onclick="openPOMod(\''+pr.id+'\')">+ Raise PO</button></td>'+
+      '</tr>');
+    });
+  });
+  g('tb-po-in').innerHTML=incR.length?incR.join(''):'<tr><td colspan="10"><div class="empty"><div class="eico">✅</div><div class="etxt">All items covered</div></div></td></tr>';
+  if(!D.pos.length){g('tb-po').innerHTML='<tr><td colspan="13"><div class="empty"><div class="eico">📄</div><div class="etxt">No POs yet</div></div></td></tr>';return;}
+  g('tb-po').innerHTML=D.pos.map(function(po){
+    var tot2=poTotalQty(po),sh=poShipped(po.id),gr2=poGRd(po.id),pGR=Math.max(0,tot2-gr2),st=poStatus(po);
+    var mats=(po.lines||[]).map(function(l){return l.matName;}).join(', ');
+    var xid='po_'+po.id.replace(/\W/g,'_');
+    return '<tr>'+
+      '<td><button class="xb" id="xb_'+xid+'" onclick="xp(\''+xid+'\')">▶</button></td>'+
+      '<td class="mn" style="color:var(--po)">'+po.id+'</td>'+
+      '<td class="mn" style="color:var(--pr)">'+po.prId+'</td>'+
+      '<td style="font-size:11px"><strong>'+po.vendor+'</strong><br><span style="color:var(--t3)">'+po.vcode+'</span></td>'+
+      '<td style="font-size:11px;max-width:150px;white-space:normal">'+mats+'</td>'+
+      '<td class="mn">'+tot2+'</td>'+
+      '<td class="mn" style="color:var(--lg)">'+sh+'</td>'+
+      '<td class="mn" style="color:var(--grn)">'+gr2+'</td>'+
+      '<td>'+ptag(pGR,'','pt-po')+'</td>'+
+      '<td class="mn" style="color:var(--t3)">'+po.inco+'</td>'+
+      '<td><span class="mode-tag">'+(po.mot||'—')+'</span></td>'+
+      '<td class="mn" style="color:var(--t3)">'+fmt(po.poDate)+'</td>'+
+      '<td>'+pill(st)+'</td>'+
+    '</tr>'+
+    '<tr id="xr_'+xid+'" style="display:none"><td colspan="13"><div class="sub-wrap"><div class="sub-card"><table>'+
+    '<thead><tr><th>Material</th><th>PO QTY</th><th>Unit Price</th><th>Shipped</th><th>GR\'d</th><th>⚠ Pending GR</th><th>Containers</th></tr></thead>'+
+    '<tbody>'+(po.lines||[]).map(function(l){
+      var lsh=lineShipped(po.id,l.key),lgr=lineGRd(po.id,l.key),lpGR=Math.max(0,(l.qty||0)-lgr);
+      var myC=D.shps.filter(function(s){return(s.poLines||[]).some(function(sl){return sl.poId===po.id&&sl.lineKey===l.key;});}).map(function(s){return s.cno;}).join(', ');
+      return '<tr><td><strong>'+l.matName+'</strong></td><td class="mn">'+l.qty+'</td><td class="mn">'+(l.price?po.cur+' '+l.price:'—')+'</td><td class="mn" style="color:var(--lg)">'+lsh+'</td><td class="mn" style="color:var(--grn)">'+lgr+'</td><td>'+ptag(lpGR,'','pt-po')+'</td><td class="mn" style="font-size:10px;color:var(--t3)">'+myC+'</td></tr>';
+    }).join('')+'</tbody></table></div></div></td></tr>';
+  }).join('');
+}
+
+// ── LOGISTICS ──
+function lgRowHtml(s){
+    var tq=shpTotal(s),gr=shpGRd(s),pq=Math.max(0,tq-gr),st=shpStatus(s),d=dLeft(s.eta);
+    var poIds=(s.poLines||[]).map(function(l){return l.poId;}).filter(function(v,i,a){return a.indexOf(v)===i;});
+    var tPOPend=poIds.reduce(function(a,pid){var po=D.pos.find(function(p){return p.id===pid;});return a+(po?Math.max(0,poTotalQty(po)-poGRd(pid)):0);},0);
+    var xid='shp_'+s.id.replace(/\W/g,'_');
+    return '<tr class="'+(st==='Delayed'?'urg':'')+'">'+
+      '<td><button class="xb" id="xb_'+xid+'" onclick="xp(\''+xid+'\')">▶</button></td>'+
+      '<td class="mn" style="color:var(--lg)">'+s.cno+'</td>'+
+      '<td class="mn" style="font-size:10px">'+poIds.join(', ')+'</td>'+
+      '<td style="font-size:11px">'+(s.mbl||'—')+'<br><span style="color:var(--t3);font-size:10px">'+(s.booking||'')+'</span></td>'+
+      '<td><span class="mode-tag">'+(s.mode||'—')+'</span></td>'+
+      '<td style="font-size:11px">'+(s.carrier||'—')+'</td>'+
+      '<td class="mn" style="color:var(--t3)">'+(s.origin||'—')+'</td>'+
+      '<td class="mn" style="color:var(--t3)">'+fmt(s.etd)+'</td>'+
+      '<td class="mn" style="color:var(--lg)">'+fmt(s.eta)+'</td>'+
+      '<td class="mn" style="color:var(--t3)">'+(s.destwh||'—')+'</td>'+
+      '<td class="mn">'+tq+'</td>'+
+      '<td class="mn" style="color:var(--grn)">'+gr+'</td>'+
+      '<td>'+ptag(pq)+'</td>'+
+      '<td>'+(tPOPend>0?'<span class="pt pt-po">⚠ '+tPOPend+'</span>':'<span class="ok">✓</span>')+'</td>'+
+      '<td>'+fmtD(d,st)+'</td>'+
+      '<td>'+pill(st)+'</td>'+
+      '<td><button class="btn b-gh sm" onclick="editShpMod(\''+s.id+'\')">✏</button></td>'+
+    '</tr>'+
+    '<tr id="xr_'+xid+'" style="display:none"><td colspan="17"><div class="sub-wrap"><div class="sub-card"><table>'+
+    '<thead><tr><th>PO#</th><th>Material</th><th>In Cont.</th><th>GR\'d</th><th>⚠ Cont. Pending</th><th>Total PO GR\'d</th><th>PO QTY</th><th>⚠ Full PO Pending</th></tr></thead>'+
+    '<tbody>'+(s.poLines||[]).map(function(l){
+      var cp=Math.max(0,(l.qty||0)-(l.grQty||0));
+      var po=D.pos.find(function(p){return p.id===l.poId;});
+      var poLine=po?(po.lines||[]).find(function(x){return x.key===l.lineKey;}):null;
+      var plTot=poLine?poLine.qty:0,plGR=poLine?lineGRd(l.poId,l.lineKey):0,plPend=Math.max(0,plTot-plGR);
+      return '<tr><td class="mn" style="color:var(--po)">'+l.poId+'</td><td>'+l.matName+'</td><td class="mn">'+l.qty+'</td><td class="mn" style="color:var(--grn)">'+(l.grQty||0)+'</td><td>'+ptag(cp)+'</td><td class="mn" style="color:var(--grn)">'+plGR+'</td><td class="mn">'+plTot+'</td><td>'+ptag(plPend,'','pt-po')+'</td></tr>';
+    }).join('')+'</tbody></table></div></div></td></tr>';
+}
+
+function rLG(){
+  var needsShip=D.pos.filter(function(p){return poShipped(p.id)<poTotalQty(p);}).length;
+  var pendGR=D.pos.filter(function(p){var t=poTotalQty(p);return t>0&&poGRd(p.id)<t;}).length;
+  var del=D.shps.filter(function(s){return shpStatus(s)==='Delayed';}).length;
+  var upd=D.shps.filter(function(s){return s.eta&&s.carrier;}).length;
+  g('sg-lg').innerHTML=sc('POs Need Container',needsShip,'var(--po)')+sc('POs Pending GR',pendGR,'var(--ylw)')+sc('Containers',D.shps.length,'var(--lg)')+sc('Delayed',del,'var(--red)')+sc('With ETA',upd,'var(--grn)');
+
+  var activePOs=D.pos.filter(function(p){var t=poTotalQty(p);return t>0&&poGRd(p.id)<t;});
+  var poR=activePOs.map(function(po){
+    var tot=poTotalQty(po),sh=poShipped(po.id),gr=poGRd(po.id);
+    var pShip=Math.max(0,tot-sh),pGR=Math.max(0,tot-gr);
+    var mats=(po.lines||[]).map(function(l){return l.matName;}).join(', ');
+    var xid='lgpo_'+po.id.replace(/\W/g,'_');
+    var myC=D.shps.filter(function(s){return(s.poLines||[]).some(function(l){return l.poId===po.id;});});
+    return '<tr class="'+(gr>0&&gr<tot?'urg':'')+'">'+
+      '<td><button class="xb" id="xb_'+xid+'" onclick="xp(\''+xid+'\')">▶</button></td>'+
+      '<td class="mn" style="color:var(--po)">'+po.id+'</td>'+
+      '<td style="font-size:11px">'+po.vendor+'</td>'+
+      '<td style="font-size:11px;max-width:140px;white-space:normal">'+mats+'</td>'+
+      '<td class="mn">'+tot+'</td>'+
+      '<td class="mn" style="color:var(--lg)">'+sh+'</td>'+
+      '<td class="mn" style="color:var(--grn)">'+gr+'</td>'+
+      '<td>'+(pShip>0?'<span class="pt">⚠ '+pShip+'</span>':'<span class="ok">✓ shipped</span>')+'</td>'+
+      '<td>'+(pGR>0?'<span class="pt pt-po">⚠ '+pGR+' pending GR</span>':'<span class="ok">✓ GR done</span>')+'</td>'+
+      '<td>'+(pShip>0?'<button class="btn b-lg sm" onclick="openShpMod(\''+po.id+'\')">+ Container</button>':'<span style="font-size:10px;color:var(--t3)">—</span>')+'</td>'+
+    '</tr>'+
+    '<tr id="xr_'+xid+'" style="display:none"><td colspan="10"><div class="sub-wrap"><div class="sub-card"><table>'+
+    '<thead><tr><th>Material</th><th>PO QTY</th><th>Shipped</th><th>GR\'d</th><th>⚠ Unshipped</th><th>⚠ Pending GR</th></tr></thead>'+
+    '<tbody>'+(po.lines||[]).map(function(l){
+      var lsh=lineShipped(po.id,l.key),lgr=lineGRd(po.id,l.key);
+      var lpS=Math.max(0,(l.qty||0)-lsh),lpGR=Math.max(0,(l.qty||0)-lgr);
+      return '<tr><td><strong>'+l.matName+'</strong></td><td class="mn">'+l.qty+'</td><td class="mn" style="color:var(--lg)">'+lsh+'</td><td class="mn" style="color:var(--grn)">'+lgr+'</td><td>'+ptag(lpS)+'</td><td>'+ptag(lpGR,'','pt-po')+'</td></tr>';
+    }).join('')+'</tbody></table>'+
+    (myC.length?'<div style="padding:8px 10px;border-top:1px solid var(--b1)"><table><thead><tr><th>Container#</th><th>QTY</th><th>GR\'d</th><th>⚠ Cont. Pending</th><th>ETA</th><th>Status</th></tr></thead><tbody>'+
+      myC.map(function(s){var l=(s.poLines||[]).find(function(x){return x.poId===po.id;})||{};var cp=Math.max(0,(l.qty||0)-(l.grQty||0));
+        return '<tr><td class="mn" style="color:var(--lg)">'+s.cno+'</td><td class="mn">'+(l.qty||0)+'</td><td class="mn" style="color:var(--grn)">'+(l.grQty||0)+'</td><td>'+ptag(cp)+'</td><td class="mn">'+fmt(s.eta)+'</td><td>'+pill(shpStatus(s))+'</td></tr>';
+      }).join('')+'</tbody></table></div>':'')
+    +'</div></div></td></tr>';
+  });
+  g('tb-lg-po').innerHTML=poR.length?poR.join(''):'<tr><td colspan="10"><div class="empty"><div class="eico">✅</div><div class="etxt">All POs fully GR\'d</div></div></td></tr>';
+
+  if(!D.shps.length){g('tb-shp').innerHTML='<tr><td colspan="17"><div class="empty"><div class="eico">🚢</div><div class="etxt">No containers yet</div></div></td></tr>';return;}
+  var lgUpdated=D.shps.filter(function(s){return s.carrier&&s.eta;});
+  var lgNeeds=D.shps.filter(function(s){return !s.carrier||!s.eta;});
+  var lgHtml='';
+  if(lgNeeds.length){
+    lgHtml+='<tr><td colspan="17" style="padding:8px 14px;background:#fff7ed;border-bottom:2px solid #fed7aa"><span style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:.08em;color:#c2410c">⚠ NEEDS INFO — Missing Carrier or ETA ('+lgNeeds.length+')</span></td></tr>';
+    lgHtml+=lgNeeds.map(lgRowHtml).join('');
+  }
+  if(lgUpdated.length){
+    lgHtml+='<tr><td colspan="17" style="padding:8px 14px;background:#f0fdf4;border-bottom:2px solid #bbf7d0'+(lgNeeds.length?';border-top:2px solid #e5e7eb':'')+'"><span style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:.08em;color:#15803d">✅ UPDATED — Carrier & ETA Confirmed ('+lgUpdated.length+')</span></td></tr>';
+    lgHtml+=lgUpdated.map(lgRowHtml).join('');
+  }
+  g('tb-shp').innerHTML=lgHtml||'<tr><td colspan="17"><div class="empty"><div class="eico">🚢</div><div class="etxt">No containers</div></div></td></tr>';
+}
+
+// ── WAREHOUSE ──
+function whRowHtml(s){
+    var tq=shpTotal(s),gr=shpGRd(s),ret=shpReturnQty(s),cPend=Math.max(0,tq-gr),st=shpStatus(s),d=dLeft(s.eta);
+    var poIds=(s.poLines||[]).map(function(l){return l.poId;}).filter(function(v,i,a){return a.indexOf(v)===i;});
+    var tPOPend=poIds.reduce(function(a,pid){var po=D.pos.find(function(p){return p.id===pid;});return a+(po?Math.max(0,poTotalQty(po)-poGRd(pid)):0);},0);
+    var moreComing=tPOPend>cPend;
+    var xid='wh_'+s.id.replace(/\W/g,'_');
+    return '<tr class="'+(st==='Delayed'||d===0?'urg':'')+'">'+
+      '<td><button class="xb" id="xb_'+xid+'" onclick="xp(\''+xid+'\')">▶</button></td>'+
+      '<td class="mn" style="color:var(--lg)">'+s.cno+'</td>'+
+      '<td style="font-size:10px">'+poIds.map(function(id){return'<span class="mn" style="color:var(--po)">'+id+'</span>';}).join(' ')+'</td>'+
+      '<td style="font-size:11px">'+(s.carrier||'—')+'<br><span style="color:var(--t3);font-size:10px">'+(s.mbl||'')+'</span></td>'+
+      '<td><span class="mode-tag">'+(s.mode||'—')+'</span></td>'+
+      '<td class="mn">'+tq+'</td>'+
+      '<td class="mn" style="color:var(--grn)">'+gr+'</td>'+
+      '<td class="mn" style="color:var(--red)">'+(ret>0?ret:'—')+'</td>'+
+      '<td>'+ptag(cPend)+'</td>'+
+      '<td>'+(tPOPend>0?'<span class="pt pt-po">⚠ '+tPOPend+(moreComing?' (more coming)':'')+'</span>':'<span class="ok">✓ PO done</span>')+'</td>'+
+      '<td class="mn" style="color:'+(d!==null&&d<=1?'var(--ylw)':'var(--lg)')+'">'+fmt(s.eta)+'</td>'+
+      '<td>'+fmtD(d,st)+'</td>'+
+      '<td>'+pill(st)+'</td>'+
+      '<td>'+(st!=='GR Complete'?'<button class="btn b-wh sm" onclick="openGRMod(\''+s.id+'\')">📥 GR</button>':'<span class="mn" style="color:var(--grn)">✓ Done</span>')+'</td>'+
+    '</tr>'+
+    '<tr id="xr_'+xid+'" style="display:none"><td colspan="14"><div class="sub-wrap"><div class="sub-card"><table>'+
+    '<thead><tr><th>PO#</th><th>Material</th><th>In Cont.</th><th>GR\'d</th><th>Return</th><th>⚠ Cont. Pending</th><th>PO GR\'d</th><th>PO QTY</th><th>⚠ Full PO Pending</th></tr></thead>'+
+    '<tbody>'+(s.poLines||[]).map(function(l){
+      var cp=Math.max(0,(l.qty||0)-(l.grQty||0));
+      var po=D.pos.find(function(p){return p.id===l.poId;});
+      var poLine=po?(po.lines||[]).find(function(x){return x.key===l.lineKey;}):null;
+      var plTot=poLine?poLine.qty:0,plGR=poLine?lineGRd(l.poId,l.lineKey):0,plPend=Math.max(0,plTot-plGR);
+      return '<tr><td class="mn" style="color:var(--po)">'+l.poId+'</td><td><strong>'+l.matName+'</strong></td><td class="mn">'+l.qty+'</td><td class="mn" style="color:var(--grn)">'+(l.grQty||0)+'</td><td class="mn" style="color:var(--red)">'+(l.returnQty||0)+'</td><td>'+ptag(cp)+'</td><td class="mn" style="color:var(--grn)">'+plGR+'</td><td class="mn">'+plTot+'</td><td>'+ptag(plPend,'','pt-po')+'</td></tr>';
+    }).join('')+'</tbody></table></div></div></td></tr>';
+}
+
+function rWH(){
+  var inc=D.shps.filter(function(s){return shpTotal(s)>0;});
+  var grC=inc.filter(function(s){return shpStatus(s)==='GR Complete';}).length;
+  var inT=inc.filter(function(s){return['In Transit','Customs Clearance','Out for Delivery'].indexOf(shpStatus(s))>-1;}).length;
+  var td2=td(),arr=inc.filter(function(s){return s.eta===td2&&shpStatus(s)!=='GR Complete';}).length;
+  var part=inc.filter(function(s){return shpStatus(s)==='GR Partial';}).length;
+  var posPend=D.pos.filter(function(p){var t=poTotalQty(p);return t>0&&poGRd(p.id)<t;}).length;
+  g('sg-wh').innerHTML=sc('Incoming',inc.length,'var(--wh)')+sc('In Transit',inT,'var(--lg)')+sc('Today',arr,'var(--ylw)')+sc('GR Partial',part,'var(--po)')+sc('GR Complete',grC,'var(--grn)')+sc('POs Pending',posPend,'var(--red)');
+  if(!inc.length){g('tb-wh').innerHTML='<tr><td colspan="14"><div class="empty"><div class="eico">🏭</div><div class="etxt">No incoming containers</div></div></td></tr>';return;}
+  var whPend=inc.filter(function(s){return shpStatus(s)!=='GR Complete';});
+  var whDone=inc.filter(function(s){return shpStatus(s)==='GR Complete';});
+  var whHtml='';
+  if(whPend.length){
+    whHtml+='<tr><td colspan="14" style="padding:8px 14px;background:#fff7ed;border-bottom:2px solid #fed7aa"><span style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:.08em;color:#c2410c">⏳ PENDING GR ('+whPend.length+')</span></td></tr>';
+    whHtml+=whPend.map(whRowHtml).join('');
+  }
+  if(whDone.length){
+    whHtml+='<tr><td colspan="14" style="padding:8px 14px;background:#f0fdf4;border-bottom:2px solid #bbf7d0'+(whPend.length?';border-top:2px solid #e5e7eb':'')+'"><span style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:.08em;color:#15803d">✅ GR COMPLETE ('+whDone.length+')</span></td></tr>';
+    whHtml+=whDone.map(whRowHtml).join('');
+  }
+  g('tb-wh').innerHTML=whHtml;
+}
+
+// ── SUPPLIER MASTER ──
+function rMaster(){
+  var vc=g('v-count'),mc=g('m-count');
+  if(vc)vc.textContent='('+VENDORS.length+')';
+  if(mc)mc.textContent='('+MATERIALS.length+')';
+  g('tb-vendors').innerHTML=VENDORS.map(function(v,i){
+    var ms=v.materials.slice(0,3).join(', ')+(v.materials.length>3?' +'+(v.materials.length-3)+' more':'');
+    return '<tr><td class="mn" style="color:var(--t3)">'+v.code+'</td>'+
+      '<td><strong>'+v.name+'</strong></td>'+
+      '<td class="mn" style="color:var(--ylw)">'+v.inco+'</td>'+
+      '<td><span class="mode-tag">'+v.mot+'</span></td>'+
+      '<td class="mn" style="color:var(--t3)">'+v.ship+'</td>'+
+      '<td class="mn" style="color:var(--t3)">'+(v.contract||'—')+'</td>'+
+      '<td><span class="pill '+(v.status==='Active'?'p-recv':'p-delay')+'" style="font-size:9px"><i></i>'+v.status+'</span></td>'+
+      '<td style="font-size:11px;max-width:200px;white-space:normal;color:var(--t2)" title="'+v.materials.join(', ')+'">'+ms+'</td>'+
+      '<td><button class="btn b-gh sm" style="padding:3px 8px" onclick="openVendorModal('+i+')">✏</button> '+
+           '<button class="btn b-red sm" style="padding:3px 8px" onclick="delVendor('+i+')">✕</button></td></tr>';
+  }).join('');
+  g('tb-mats').innerHTML=MATERIALS.map(function(m,i){
+    return '<tr><td class="mn" style="color:var(--t3)">'+m.matno+'</td>'+
+      '<td><strong>'+m.name+'</strong></td>'+
+      '<td class="mn">'+m.unit+'</td>'+
+      '<td class="mn" style="color:var(--t3)">'+(m.cat||'—')+'</td>'+
+      '<td style="font-size:11px">'+m.vendors.map(function(vn){return'<span style="display:inline-block;background:var(--lg2);color:var(--lg);font-size:10px;font-family:var(--mono);padding:1px 7px;border-radius:4px;margin:1px 2px">'+vn+'</span>';}).join('')+'</td>'+
+      '<td><button class="btn b-gh sm" style="padding:3px 8px" onclick="openMatModal('+i+')">✏</button> '+
+           '<button class="btn b-red sm" style="padding:3px 8px" onclick="delMat('+i+')">✕</button></td></tr>';
+  }).join('');
+}
+
+function rBadges(){
+  var a=D.prs.reduce(function(a,pr){return a+(pr.items||[]).reduce(function(b,it,i){return b+(prPOd(pr.id,i)<it.qty?1:0);},0);},0);
+  var b=D.pos.filter(function(p){var t=poTotalQty(p);return t>0&&poGRd(p.id)<t;}).length;
+  var c=D.shps.filter(function(s){return shpStatus(s)!=='GR Complete'&&shpTotal(s)>0;}).length;
+  var d=D.shps.filter(function(s){return s.eta&&shpStatus(s)!=='GR Complete'&&shpTotal(s)>0;}).length;
+  g('b-pr').textContent=a;g('b-po').textContent=b;g('b-lg').textContent=c;g('b-wh').textContent=d;
+}
+
+// ════ PR MODAL ════
+function addPRLine(){
+  var n=prN++;
+  var d=document.createElement('div');
+  d.className='irow';d.id='prl_'+n;
+  d.style.gridTemplateColumns='2fr 1fr 1fr 90px 70px auto';
+  var matOpts=MATERIALS.map(function(m){return'<option value="'+m.name+'">'+m.matno+' · '+m.name+'</option>';}).join('');
+  d.innerHTML='<select id="prn_'+n+'" onchange="onPRMat('+n+')"><option value="">— select material —</option>'+matOpts+'</select>'+
+    '<input placeholder="Material# (auto)" id="prm_'+n+'" readonly style="color:var(--t3);font-size:11px">'+
+    '<select id="prv_'+n+'"><option value="">— vendor —</option></select>'+
+    '<input type="number" placeholder="QTY *" id="prq_'+n+'" min="1">'+
+    '<input placeholder="Unit" id="pru_'+n+'" readonly style="color:var(--t3)">'+
+    '<button class="rm" onclick="this.closest(\'.irow\').remove()">×</button>';
+  g('pr-ilist').appendChild(d);
+}
+function onPRMat(n){
+  var matName=gv('prn_'+n);
+  var mat=MATERIALS.find(function(m){return m.name===matName;});
+  if(mat){
+    sv('prm_'+n,mat.matno);sv('pru_'+n,mat.unit);
+    var sel=g('prv_'+n);
+    if(sel){sel.innerHTML='<option value="">— vendor —</option>'+(mat.vendors||[]).map(function(vn){return'<option>'+vn+'</option>';}).join('');}
+  }
+}
+function subPR(){
+  var title=gv('f-pr-title').trim(),dept=gv('f-pr-dept').trim(),by=gv('f-pr-by').trim();
+  if(!title||!dept||!by){toast('⚠️','Fill all required fields');return;}
+  var items=[];
+  document.querySelectorAll('#pr-ilist .irow').forEach(function(row){
+    var n=row.id.replace('prl_','');
+    var nm=(g('prn_'+n)||{value:''}).value.trim();
+    var qt=parseInt((g('prq_'+n)||{value:0}).value)||0;
+    if(nm&&qt>0){
+      var mat=MATERIALS.find(function(m){return m.name===nm;})||{};
+      items.push({name:nm,matno:(g('prm_'+n)||{value:''}).value||mat.matno||'',vendor:(g('prv_'+n)||{value:''}).value,qty:qt,unit:(g('pru_'+n)||{value:''}).value||mat.unit||'pc'});
+    }
+  });
+  if(!items.length){toast('⚠️','Add at least one material line');return;}
+  D.pc++;
+  D.prs.unshift({id:'PR-'+D.pc,title:title,dept:dept,by:by,priority:gv('f-pr-pri'),prDate:gv('f-pr-date')||td(),rdate:gv('f-pr-rdate'),vmi:gv('f-pr-vmi'),contract:gv('f-pr-contract'),remarks:gv('f-pr-rmk'),items:items});
+  R();closeM('pr');
+  g('pr-ilist').innerHTML='';
+  ['f-pr-title','f-pr-dept','f-pr-by','f-pr-rdate','f-pr-contract','f-pr-rmk'].forEach(function(id){sv(id,'');});
+  toast('🔵','PR-'+D.pc+' raised with '+items.length+' item(s)');
+}
+
+// ════ PO MODAL ════
+function openPOMod(prId){
+  CUR_PR=prId;
+  var pr=D.prs.find(function(p){return p.id===prId;})||{items:[]};
+  g('f-po-lbl').innerHTML='PR <span style="color:var(--pr)">'+prId+'</span> · <strong>'+pr.title+'</strong><br>Select materials — one PO can cover multiple';
+  var prMats=(pr.items||[]).map(function(it){return it.name;});
+  var relV=VENDORS.filter(function(v){return v.materials.some(function(m){return prMats.indexOf(m)>-1;});});
+  var vSel=g('f-po-vendor');
+  vSel.innerHTML='<option value="">— select vendor —</option>'+(relV.length?relV:VENDORS).map(function(v){return'<option value="'+v.name+'">'+v.name+' ('+v.code+')</option>';}).join('');
+  sv('f-po-vcode','');sv('f-po-contract','');sv('f-po-date',td());
+  var html='';
+  (pr.items||[]).forEach(function(it,i){
+    var podb=prPOd(prId,i),pend=Math.max(0,(it.qty||0)-podb);
+    if(pend<=0)return;
+    html+='<div class="chk-row" id="ckrow_'+i+'" onclick="toggleCk('+i+')">'+
+      '<input type="checkbox" id="ck_'+i+'" onclick="event.stopPropagation();toggleCk('+i+')">'+
+      '<label for="ck_'+i+'"><strong>'+it.name+'</strong> <span style="color:var(--t3);font-size:10px">'+it.matno+'</span></label>'+
+      '<span class="meta">Pending: <strong style="color:var(--ylw)">'+pend+' '+it.unit+'</strong></span></div>'+
+      '<div id="ckdet_'+i+'" style="display:none;margin:-2px 0 5px;padding:10px 12px;background:var(--s2);border:1px solid var(--po1);border-top:none;border-radius:0 0 7px 7px">'+
+      '<div class="fg fg3" style="gap:8px">'+
+      '<div class="fl"><label>QTY for this PO</label><input class="fi" id="ckqty_'+i+'" type="number" value="'+pend+'" min="1"></div>'+
+      '<div class="fl"><label>Unit Price</label><input class="fi" id="ckprice_'+i+'" type="number" placeholder="0.00"></div>'+
+      '<div class="fl"><label>MOQ</label><input class="fi" id="ckmoq_'+i+'" type="number"></div></div></div>';
+  });
+  g('po-mat-list').innerHTML=html||'<div style="color:var(--t3);font-size:12px;padding:10px">All materials are already fully covered.</div>';
+  openM('po');
+}
+function toggleCk(i){
+  var ck=g('ck_'+i),row=g('ckrow_'+i),det=g('ckdet_'+i);
+  if(!ck)return;ck.checked=!ck.checked;
+  if(row)row.classList.toggle('sel',ck.checked);
+  if(det)det.style.display=ck.checked?'block':'none';
+}
+function onVendorChange(){
+  var vn=gv('f-po-vendor');
+  var v=VENDORS.find(function(x){return x.name===vn;});
+  if(v){sv('f-po-vcode',v.code);sv('f-po-contract',v.contract||'');sv('f-po-inco',v.inco||'EXW');sv('f-po-mot',v.mot||'Sea');sv('f-po-ship',v.ship||'FCL');}
+}
+function subPO(){
+  var vendor=gv('f-po-vendor').trim();
+  if(!vendor){toast('⚠️','Select a vendor');return;}
+  var pr=D.prs.find(function(p){return p.id===CUR_PR;})||{items:[]};
+  var lines=[];
+  (pr.items||[]).forEach(function(it,i){
+    var ck=g('ck_'+i);
+    if(!ck||!ck.checked)return;
+    var qty=parseInt((g('ckqty_'+i)||{value:0}).value)||0;
+    if(qty>0)lines.push({key:'L'+i+'_'+Date.now(),prId:CUR_PR,itemIdx:i,matno:it.matno,matName:it.name,unit:it.unit,qty:qty,price:gv('ckprice_'+i)||null});
+  });
+  if(!lines.length){toast('⚠️','Select at least one material with QTY');return;}
+  var v=VENDORS.find(function(x){return x.name===vendor;})||{};
+  D.oc++;
+  D.pos.unshift({id:'PO-'+D.oc,prId:CUR_PR,vendor:vendor,vcode:gv('f-po-vcode'),contract:gv('f-po-contract'),by:gv('f-po-by'),inco:gv('f-po-inco'),mot:gv('f-po-mot'),shipMethod:gv('f-po-ship'),cur:gv('f-po-cur'),terms:gv('f-po-terms'),poDate:gv('f-po-date')||td(),delivery:gv('f-po-del'),lead:gv('f-po-lead'),notes:gv('f-po-notes'),lines:lines});
+  save();R();closeM('po');
+  ['f-po-by','f-po-del','f-po-lead','f-po-notes'].forEach(function(id){sv(id,'');});
+  toast('🟡','PO-'+D.oc+' issued with '+lines.length+' line(s)');
+}
+
+// ════ SHIPMENT MODAL ════
+var shpLineN=0,editShpId=null;
+function openShpMod(prePoId){
+  editShpId=null;shpLineN=0;
+  var po=D.pos.find(function(p){return p.id===prePoId;})||{lines:[]};
+  var sh=poShipped(prePoId),tot=poTotalQty(po),pend=Math.max(0,tot-sh);
+  g('shp-m-title').textContent='🟢 Create Container';
+  g('shp-m-sub').innerHTML='PO <span style="color:var(--po)">'+prePoId+'</span> · '+po.vendor+' · PO QTY: <strong>'+tot+'</strong> · Shipped: <strong>'+sh+'</strong> · <span style="color:var(--ylw)">⚠ Pending: '+pend+'</span>';
+  g('shp-ilist').innerHTML='';
+  ['f-shp-cno','f-shp-mbl','f-shp-book','f-shp-carrier','f-shp-origin','f-shp-etd','f-shp-eta','f-shp-destport','f-shp-destwh','f-shp-notes'].forEach(function(id){sv(id,'');});
+  var vd=VENDORS.find(function(v){return v.name===po.vendor;});
+  if(vd)sv('f-shp-mode',vd.mot||'Sea');
+  (po.lines||[]).forEach(function(l){var pend2=Math.max(0,(l.qty||0)-lineShipped(prePoId,l.key));if(pend2>0)addShpLine(prePoId,l.key,l.matName,pend2,l.unit);});
+  if(!document.querySelector('#shp-ilist .irow'))addShpLine(prePoId,null,null,null,null);
+  openM('shp');
+}
+function editShpMod(shpId){
+  editShpId=shpId;shpLineN=0;
+  var s=D.shps.find(function(x){return x.id===shpId;})||{};
+  g('shp-m-title').textContent='✏ Edit Container '+shpId;
+  g('shp-m-sub').textContent='Update container details';
+  ['cno','mbl','booking','carrier','origin','etd','eta','destport','destwh','notes','status','delay'].forEach(function(k){sv('f-shp-'+k,s[k]||'');});
+  sv('f-shp-mode',s.mode||'Sea');
+  g('shp-ilist').innerHTML='';
+  (s.poLines||[]).forEach(function(l){var po=D.pos.find(function(p){return p.id===l.poId;})||{};addShpLine(l.poId,l.lineKey,l.matName,l.qty,po.unit||'');});
+  openM('shp');
+}
+function addShpLine(prePoId,preLk,preMatName,preQty,preUnit){
+  var n=shpLineN++;
+  var d=document.createElement('div');
+  d.className='irow';d.id='shrow_'+n;
+  d.style.gridTemplateColumns='2fr 2fr 1fr 1fr auto';
+  var poOpts=D.pos.map(function(p){return'<option value="'+p.id+'"'+(p.id===prePoId?' selected':'')+'>'+p.id+' — '+p.vendor+'</option>';}).join('');
+  var lnOpts='';
+  if(prePoId){var po2=D.pos.find(function(p){return p.id===prePoId;})||{lines:[]};lnOpts=(po2.lines||[]).map(function(l){return'<option value="'+l.key+'"'+(l.key===preLk?' selected':'')+'>'+l.matName+'</option>';}).join('');}
+  d.innerHTML='<select id="shpo_'+n+'" onchange="updShpLine('+n+')">'+(poOpts||'<option>—</option>')+'</select>'+
+    '<select id="shpl_'+n+'">'+(lnOpts||'<option value="">— material —</option>')+'</select>'+
+    '<input type="number" placeholder="QTY" id="shpq_'+n+'" value="'+(preQty||'')+'" min="1">'+
+    '<input placeholder="Unit" id="shpu_'+n+'" value="'+(preUnit||'')+'" readonly style="color:var(--t3)">'+
+    '<button class="rm" onclick="this.closest(\'.irow\').remove()">×</button>';
+  g('shp-ilist').appendChild(d);
+}
+function updShpLine(n){
+  var poId=gv('shpo_'+n);
+  var po2=D.pos.find(function(p){return p.id===poId;})||{lines:[]};
+  var sel=g('shpl_'+n);
+  if(sel){sel.innerHTML=(po2.lines||[]).map(function(l){return'<option value="'+l.key+'">'+l.matName+'</option>';}).join('');}
+}
+function subShp(){
+  var cno=gv('f-shp-cno').trim(),eta=gv('f-shp-eta');
+  if(!cno||!eta){toast('⚠️','Container# and ETA required');return;}
+  var lines=[];
+  document.querySelectorAll('#shp-ilist .irow').forEach(function(row){
+    var n=row.id.replace('shrow_','');
+    var poId=(g('shpo_'+n)||{value:''}).value;
+    var lk=(g('shpl_'+n)||{value:''}).value;
+    var qt=parseInt((g('shpq_'+n)||{value:0}).value)||0;
+    if(poId&&lk&&qt>0){var po2=D.pos.find(function(p){return p.id===poId;})||{lines:[]};var l2=po2.lines.find(function(x){return x.key===lk;})||{};lines.push({poId:poId,lineKey:lk,matName:l2.matName||'',unit:(g('shpu_'+n)||{value:''}).value,qty:qt,grQty:0,returnQty:0});}
+  });
+  if(!lines.length){toast('⚠️','Add at least one PO line');return;}
+  if(editShpId){
+    var s=D.shps.find(function(x){return x.id===editShpId;});
+    if(s){Object.assign(s,{cno:cno,mbl:gv('f-shp-mbl'),booking:gv('f-shp-book'),carrier:gv('f-shp-carrier'),mode:gv('f-shp-mode'),origin:gv('f-shp-origin'),etd:gv('f-shp-etd'),eta:eta,destport:gv('f-shp-destport'),destwh:gv('f-shp-destwh'),status:gv('f-shp-status'),delay:gv('f-shp-delay'),notes:gv('f-shp-notes')});
+      lines.forEach(function(nl){var ex=s.poLines.find(function(l){return l.poId===nl.poId&&l.lineKey===nl.lineKey;});if(ex)ex.qty=nl.qty;else s.poLines.push(nl);});
+      toast('🟢',s.id+' updated');}
+  } else {
+    D.sc++;
+    D.shps.unshift({id:'S-'+D.sc,cno:cno,mbl:gv('f-shp-mbl'),booking:gv('f-shp-book'),carrier:gv('f-shp-carrier'),mode:gv('f-shp-mode'),origin:gv('f-shp-origin'),etd:gv('f-shp-etd'),eta:eta,destport:gv('f-shp-destport'),destwh:gv('f-shp-destwh'),status:gv('f-shp-status'),delay:gv('f-shp-delay'),notes:gv('f-shp-notes'),poLines:lines,grLines:[],date:td()});
+    toast('🟢','Container '+cno+' created!');
+  }
+  save();R();closeM('shp');g('shp-ilist').innerHTML='';editShpId=null;
+}
+
+// ════ GR MODAL ════
+var grLineN=0,curGRShp=null,editGR=false;
+function openGRMod(shpId,isEdit){
+  curGRShp=shpId;grLineN=0;editGR=isEdit||false;
+  var s=D.shps.find(function(x){return x.id===shpId;})||{};
+  var h=g('m-gr').querySelector('h3');if(h)h.textContent=editGR?'✏ Edit GR — '+s.cno:'🟣 Goods Receipt';
+  g('gr-m-sub').innerHTML='Container <span style="color:var(--lg)">'+s.cno+'</span> · Expected: <strong>'+shpTotal(s)+'</strong> · Received: <strong>'+shpGRd(s)+'</strong>'+(editGR?' <em style="color:var(--po);font-size:10px">(values replace existing GR)</em>':'');
+  g('gr-ilist').innerHTML='';
+  if(editGR&&s.grInfo){sv('f-gr-by',s.grInfo.by||'');sv('f-gr-date',s.grInfo.date||td());sv('f-gr-grn',s.grInfo.grn||'');sv('f-gr-deldate',s.grInfo.delDate||td());sv('f-gr-shelf',s.grInfo.shelf||'');sv('f-gr-notes',s.grInfo.notes||'');}
+  else{sv('f-gr-by','');sv('f-gr-date',td());sv('f-gr-grn','');sv('f-gr-deldate',td());sv('f-gr-shelf','');sv('f-gr-notes','');}
+  (s.poLines||[]).forEach(function(l){
+    var qty=editGR?(l.grQty||0):Math.max(0,(l.qty||0)-(l.grQty||0));
+    var ret=editGR?(l.returnQty||0):0;
+    addGRLine(l.poId,l.lineKey,l.matName,qty,l.unit,ret);
+  });
+  openM('gr');
+}
+function addGRLine(prePO,preLK,preMat,preQty,preUnit,preRet){
+  var n=grLineN++;
+  var d=document.createElement('div');
+  d.className='irow';d.id='grl_'+n;
+  d.style.gridTemplateColumns='2fr 1fr 1fr 1fr 1fr auto';
+  d.innerHTML='<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:9px;color:var(--t3);font-family:var(--mono)">PO# · Material</span><span style="font-size:11px"><strong>'+(prePO||'')+'</strong> · '+(preMat||'')+'</span></div>'+
+    '<input placeholder="Pkg Ref" id="grr_'+n+'" value="PKG-'+(String(n+1).padStart(3,'0'))+'">'+
+    '<input type="number" placeholder="GR QTY *" id="grq_'+n+'" value="'+(preQty||'')+'" min="0">'+
+    '<input type="number" placeholder="Return QTY" id="grret_'+n+'" value="'+(preRet||0)+'" min="0">'+
+    '<select id="grc_'+n+'"><option>Good</option><option>Partial Damage</option><option>Short</option><option>Over</option></select>'+
+    '<button class="rm" onclick="this.closest(\'.irow\').remove()">×</button>'+
+    '<input type="hidden" id="grpo_'+n+'" value="'+(prePO||'')+'"><input type="hidden" id="grlk_'+n+'" value="'+(preLK||'')+'"><div></div>';
+  g('gr-ilist').appendChild(d);
+}
+function subGR(){
+  var by=gv('f-gr-by').trim();
+  if(!by){toast('⚠️','Enter receiver name');return;}
+  var s=D.shps.find(function(x){return x.id===curGRShp;});if(!s)return;
+  var rByPO={};
+  document.querySelectorAll('#gr-ilist .irow').forEach(function(row){
+    var n=row.id.replace('grl_','');
+    var poId=(g('grpo_'+n)||{value:''}).value;
+    var lk=(g('grlk_'+n)||{value:''}).value;
+    var qt=parseInt((g('grq_'+n)||{value:0}).value)||0;
+    var ret=parseInt((g('grret_'+n)||{value:0}).value)||0;
+    var key=poId+'__'+lk;
+    if(!rByPO[key])rByPO[key]={poId:poId,lk:lk,qty:0,ret:0};
+    rByPO[key].qty+=qt;rByPO[key].ret+=ret;
+    (s.grLines=s.grLines||[]).push({poId:poId,lineKey:lk,ref:(g('grr_'+n)||{value:''}).value,qty:qt,returnQty:ret,cond:(g('grc_'+n)||{value:'Good'}).value});
+  });
+  if(editGR){
+    // Replace existing GR (reset then set)
+    s.grLines=[];
+    s.poLines.forEach(function(l){l.grQty=0;l.returnQty=0;});
+    document.querySelectorAll('#gr-ilist .irow').forEach(function(row){
+      var n=row.id.replace('grl_','');
+      var poId=(g('grpo_'+n)||{value:''}).value,lk=(g('grlk_'+n)||{value:''}).value;
+      var qt=parseInt((g('grq_'+n)||{value:0}).value)||0,ret=parseInt((g('grret_'+n)||{value:0}).value)||0;
+      s.grLines.push({poId:poId,lineKey:lk,ref:(g('grr_'+n)||{value:''}).value,qty:qt,returnQty:ret,cond:(g('grc_'+n)||{value:'Good'}).value,by:by,date:gv('f-gr-date')});
+      var l=s.poLines.find(function(x){return x.poId===poId&&x.lineKey===lk;});
+      if(l){l.grQty=qt;l.returnQty=ret;}
+    });
+  } else {
+    s.poLines.forEach(function(l){
+      var key=l.poId+'__'+l.lineKey;
+      if(rByPO[key]){l.grQty=(l.grQty||0)+rByPO[key].qty;l.returnQty=(l.returnQty||0)+rByPO[key].ret;}
+    });
+  }
+  s.grInfo={by:by,date:gv('f-gr-date'),grn:gv('f-gr-grn'),delDate:gv('f-gr-deldate'),shelf:gv('f-gr-shelf'),notes:gv('f-gr-notes')};
+  save();R();closeM('gr');toast('🟣',s.cno+' GR recorded by '+by);
+}
+
+// ════ VENDOR MASTER CRUD ════
+function openVendorModal(idx){
+  var v=idx>=0?VENDORS[idx]:{};
+  g('vendor-m-title').textContent=idx>=0?'✏ Edit Vendor — '+v.name:'🏭 Add Vendor';
+  g('f-v-idx').value=idx;
+  sv('f-v-code',v.code||'');sv('f-v-name',v.name||'');sv('f-v-inco',v.inco||'EXW');sv('f-v-mot',v.mot||'Sea');
+  sv('f-v-ship',v.ship||'FCL');sv('f-v-contract',v.contract||'');sv('f-v-sap',v.sap||'');
+  sv('f-v-lead',v.lead||'');sv('f-v-status',v.status||'Active');sv('f-v-terms',v.terms||'30 Days Net');
+  sv('f-v-vmi',v.vmi||'No');sv('f-v-notes',v.notes||'');
+  g('v-mat-checks').innerHTML=MATERIALS.map(function(m,i){
+    var chk=v.materials&&v.materials.indexOf(m.name)>-1;
+    return '<label style="display:flex;align-items:center;gap:7px;padding:5px 9px;background:'+(chk?'var(--po2)':'var(--s2)')+';border:1px solid '+(chk?'var(--po1)':'var(--b1)')+';border-radius:6px;cursor:pointer;font-size:11px" id="vmc_lbl_'+i+'">'+
+      '<input type="checkbox" id="vmc_'+i+'"'+(chk?' checked':'')+' style="accent-color:var(--po)" onchange="toggleVMC('+i+')"> '+m.matno+' — '+m.name+'</label>';
+  }).join('');
+  openM('vendor');
+}
+function toggleVMC(i){var c=g('vmc_'+i),l=g('vmc_lbl_'+i);if(!c||!l)return;l.style.background=c.checked?'var(--po2)':'var(--s2)';l.style.borderColor=c.checked?'var(--po1)':'var(--b1)';}
+function saveVendor(){
+  var code=gv('f-v-code').trim(),name=gv('f-v-name').trim();
+  if(!code||!name){toast('⚠️','Code and Name required');return;}
+  var mats=[];MATERIALS.forEach(function(m,i){var c=g('vmc_'+i);if(c&&c.checked)mats.push(m.name);});
+  var vObj={code:code,name:name,inco:gv('f-v-inco'),mot:gv('f-v-mot'),ship:gv('f-v-ship'),contract:gv('f-v-contract'),sap:gv('f-v-sap'),lead:gv('f-v-lead'),status:gv('f-v-status'),terms:gv('f-v-terms'),vmi:gv('f-v-vmi'),notes:gv('f-v-notes'),materials:mats};
+  var idx=parseInt(gv('f-v-idx'));
+  var oldName=idx>=0?VENDORS[idx].name:null;
+  if(idx>=0)VENDORS[idx]=vObj;else VENDORS.push(vObj);
+  MATERIALS.forEach(function(m){
+    if(oldName&&oldName!==name){var oi=m.vendors.indexOf(oldName);if(oi>-1)m.vendors.splice(oi,1);}
+    var inM=mats.indexOf(m.name)>-1,already=m.vendors.indexOf(name)>-1;
+    if(inM&&!already)m.vendors.push(name);
+    if(!inM&&already)m.vendors.splice(m.vendors.indexOf(name),1);
+  });
+  closeM('vendor');save();R();toast('✅',name+(idx>=0?' updated':' added'));
+}
+function delVendor(idx){
+  var v=VENDORS[idx];if(!v||!confirm('Delete "'+v.name+'"?'))return;
+  MATERIALS.forEach(function(m){var i=m.vendors.indexOf(v.name);if(i>-1)m.vendors.splice(i,1);});
+  VENDORS.splice(idx,1);save();R();toast('🗑','Vendor deleted');
+}
+
+// ════ MATERIAL MASTER CRUD ════
+function openMatModal(idx){
+  var m=idx>=0?MATERIALS[idx]:{};
+  g('mat-m-title').textContent=idx>=0?'✏ Edit Material — '+m.name:'📋 Add Material';
+  g('f-m-idx').value=idx;
+  if(idx<0){var maxN=MATERIALS.reduce(function(a,x){var n=parseInt((x.matno||'').replace(/\D/g,''));return n>a?n:a;},0);sv('f-m-matno','MAT-'+String(maxN+1).padStart(3,'0'));}
+  else sv('f-m-matno',m.matno||'');
+  sv('f-m-name',m.name||'');sv('f-m-unit',m.unit||'pc');sv('f-m-cat',m.cat||'Chemical');
+  sv('f-m-moq',m.moq||'');sv('f-m-price',m.price||'');sv('f-m-notes',m.notes||'');
+  g('m-vendor-checks').innerHTML=VENDORS.map(function(v,i){
+    var chk=m.vendors&&m.vendors.indexOf(v.name)>-1;
+    return '<label style="display:flex;align-items:center;gap:7px;padding:5px 9px;background:'+(chk?'var(--pr2)':'var(--s2)')+';border:1px solid '+(chk?'var(--pr1)':'var(--b1)')+';border-radius:6px;cursor:pointer;font-size:11px" id="mvc_lbl_'+i+'">'+
+      '<input type="checkbox" id="mvc_'+i+'"'+(chk?' checked':'')+' style="accent-color:var(--pr)" onchange="toggleMVC('+i+')"> '+v.code+' — '+v.name+'</label>';
+  }).join('');
+  openM('mat');
+}
+function toggleMVC(i){var c=g('mvc_'+i),l=g('mvc_lbl_'+i);if(!c||!l)return;l.style.background=c.checked?'var(--pr2)':'var(--s2)';l.style.borderColor=c.checked?'var(--pr1)':'var(--b1)';}
+function saveMat(){
+  var matno=gv('f-m-matno').trim(),name=gv('f-m-name').trim(),unit=gv('f-m-unit');
+  if(!matno||!name){toast('⚠️','Material# and Name required');return;}
+  var vends=[];VENDORS.forEach(function(v,i){var c=g('mvc_'+i);if(c&&c.checked)vends.push(v.name);});
+  var mObj={matno:matno,name:name,unit:unit,cat:gv('f-m-cat'),moq:gv('f-m-moq'),price:gv('f-m-price'),notes:gv('f-m-notes'),vendors:vends};
+  var idx=parseInt(gv('f-m-idx'));
+  var oldName=idx>=0?MATERIALS[idx].name:null;
+  if(idx>=0)MATERIALS[idx]=mObj;else MATERIALS.push(mObj);
+  VENDORS.forEach(function(v){
+    if(oldName&&oldName!==name){var oi=v.materials.indexOf(oldName);if(oi>-1)v.materials.splice(oi,1);}
+    var inV=vends.indexOf(v.name)>-1,already=v.materials.indexOf(name)>-1;
+    if(inV&&!already)v.materials.push(name);
+    if(!inV&&already)v.materials.splice(v.materials.indexOf(name),1);
+  });
+  closeM('mat');save();R();toast('✅',name+(idx>=0?' updated':' added'));
+}
+function delMat(idx){
+  var m=MATERIALS[idx];if(!m||!confirm('Delete "'+m.name+'"?'))return;
+  VENDORS.forEach(function(v){var i=v.materials.indexOf(m.name);if(i>-1)v.materials.splice(i,1);});
+  MATERIALS.splice(idx,1);save();R();toast('🗑','Material deleted');
+}
+
+
+// ════ EXPORT TO EXCEL ════
+function exportXLSX(){
+  try{
+    var wb = XLSX.utils.book_new();
+
+    // ── Sheet 1: PR Tracking ──
+    var prRows=[['PR#','PR Title','Department','Raised By','Priority','PR Date','Required On-Site','VMI','Contract#','Material#','Material Description','Unit','PR QTY','Vendor (Preferred)','Remarks']];
+    D.prs.forEach(function(pr){
+      (pr.items||[]).forEach(function(it,i){
+        prRows.push([pr.id,pr.title,pr.dept,pr.by,pr.priority,pr.prDate||'',pr.rdate||'',pr.vmi||'No',pr.contract||'',it.matno||'',it.name,it.unit,it.qty,it.vendor||'',i===0?pr.remarks||'':'']);
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(prRows), '1. PR Tracking');
+
+    // ── Sheet 2: Purchasing / PO ──
+    var poRows=[['PO#','PR#','Vendor','Vendor Code','Contract#','PO Raised By','Material#','Material Description','Unit','PO QTY','Unit Price','Currency','Inco Term','MOT','Ship Method','Payment Terms','PO Date','Expected Delivery','PR Remaining QTY','Notes']];
+    D.pos.forEach(function(po){
+      (po.lines||[]).forEach(function(l){
+        var podb=prPOd(po.prId, l.itemIdx);
+        var pr=D.prs.find(function(p){return p.id===po.prId;})||{items:[]};
+        var it=(pr.items||[])[l.itemIdx]||{};
+        var remaining=Math.max(0,(it.qty||0)-podb);
+        poRows.push([po.id,po.prId,po.vendor,po.vcode||'',po.contract||'',po.by||'',l.matno||'',l.matName,l.unit,l.qty,l.price||'',po.cur||'USD',po.inco||'',po.mot||'',po.shipMethod||'',po.terms||'',po.poDate||'',po.delivery||'',remaining,po.notes||'']);
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(poRows), '2. Purchasing');
+
+    // ── Sheet 3: Logistics / Containers ──
+    var lgRows=[['Container#','Shipment ID','PO#','Material','MBL#','Booking#','Carrier','MOT','Origin Port','ETD','ETA','Dest Port','Dest WH','Container QTY','GR QTY','Return QTY','Pending GR','Status','Delay Flag','Notes']];
+    D.shps.forEach(function(s){
+      (s.poLines||[]).forEach(function(l){
+        var pend=Math.max(0,(l.qty||0)-(l.grQty||0));
+        lgRows.push([s.cno,s.id,l.poId,l.matName,s.mbl||'',s.booking||'',s.carrier||'',s.mode||'',s.origin||'',s.etd||'',s.eta||'',s.destport||'',s.destwh||'',l.qty,l.grQty||0,l.returnQty||0,pend,s.status||'',s.delay||'No',s.notes||'']);
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lgRows), '3. Logistics');
+
+    // ── Sheet 4: Warehouse / GR ──
+    var whRows=[['Container#','Shipment ID','PO#','Material','Container QTY','GR QTY','Return QTY','Pending GR','GR Status','Received By','GR Date','GRN Ref','Actual Delivery','Shelving Date','GR Notes']];
+    D.shps.forEach(function(s){
+      (s.poLines||[]).forEach(function(l){
+        var pend=Math.max(0,(l.qty||0)-(l.grQty||0));
+        var gi=s.grInfo||{};
+        whRows.push([s.cno,s.id,l.poId,l.matName,l.qty,l.grQty||0,l.returnQty||0,pend,shpStatus(s),gi.by||'',gi.date||'',gi.grn||'',gi.delDate||'',gi.shelf||'',gi.notes||'']);
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(whRows), '4. Warehouse GR');
+
+    // ── Sheet 5: QTY Summary ──
+    var sumRows=[['PR#','Material#','Material Description','Unit','PR QTY','PO QTY','PO Pending','Shipped QTY','GR QTY','Return QTY','GR Pending','GR %','Status']];
+    D.prs.forEach(function(pr){
+      (pr.items||[]).forEach(function(it,i){
+        var req=it.qty||0, podb=prPOd(pr.id,i), ppPO=Math.max(0,req-podb);
+        var myPOs=D.pos.filter(function(p){return p.prId===pr.id&&(p.lines||[]).some(function(l){return l.itemIdx===i;});});
+        var sh=myPOs.reduce(function(a,p){return a+(p.lines||[]).reduce(function(b,l){return l.itemIdx===i?b+lineShipped(p.id,l.key):b;},0);},0);
+        var gr=myPOs.reduce(function(a,p){return a+(p.lines||[]).reduce(function(b,l){return l.itemIdx===i?b+lineGRd(p.id,l.key):b;},0);},0);
+        var ret=myPOs.reduce(function(a,p){return a+(p.lines||[]).reduce(function(b,l){if(l.itemIdx!==i)return b;return b+D.shps.reduce(function(c2,s){var sl=(s.poLines||[]).find(function(x){return x.poId===p.id&&x.lineKey===l.key;});return c2+(sl?sl.returnQty||0:0);},0);},0);},0);
+        var ppGR=Math.max(0,podb-gr);
+        var grPct=podb>0?Math.round(gr/podb*100):0;
+        var st=podb===0?'Awaiting PO':gr>=req?'GR Complete':sh>0?'In Transit':'PO Issued';
+        sumRows.push([pr.id,it.matno||'',it.name,it.unit,req,podb,ppPO,sh,gr,ret,ppGR,grPct+'%',st]);
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sumRows), 'Summary');
+
+    // ── Sheet 6: Raw Data (JSON backup) ──
+    var rawRows=[['JSON_BACKUP'],[ JSON.stringify({prs:D.prs,pos:D.pos,shps:D.shps,pc:D.pc,oc:D.oc,sc:D.sc}) ]];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rawRows), '_RawData');
+
+    // Style header rows
+    ['1. PR Tracking','2. Purchasing','3. Logistics','4. Warehouse GR','Summary'].forEach(function(sn){
+      var ws=wb.Sheets[sn]; if(!ws||!ws['!ref'])return;
+      var range=XLSX.utils.decode_range(ws['!ref']);
+      for(var C=range.s.c;C<=range.e.c;C++){
+        var addr=XLSX.utils.encode_cell({r:0,c:C});
+        if(!ws[addr])ws[addr]={};
+        ws[addr].s={font:{bold:true},fill:{fgColor:{rgb:'1E3A5F'}},font:{color:{rgb:'FFFFFF'},bold:true}};
+      }
+    });
+
+    var now=new Date();
+    var fname='MatFlow_'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'_'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+'.xlsx';
+    XLSX.writeFile(wb, fname);
+    toast('⬇','Exported: '+fname);
+    var si=g('sync-info');if(si)si.textContent='Last export: '+now.toLocaleTimeString();
+  }catch(e){toast('❌','Export failed: '+e.message);}
+}
+
+// ════ IMPORT FROM EXCEL ════
+function importXLSX(input){
+  var file=input.files[0]; if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var wb=XLSX.read(e.target.result,{type:'array'});
+      var restored=false;
+
+      // ── Try raw JSON backup first (most reliable) ──
+      if(wb.Sheets['_RawData']){
+        var ws=wb.Sheets['_RawData'];
+        var rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+        if(rows[1]&&rows[1][0]){
+          try{
+            var bk=JSON.parse(rows[1][0]);
+            if(bk.prs||bk.pos||bk.shps){
+              if(!confirm('Import will REPLACE all current data with the Excel backup.\n\nContinue?'))return;
+              D.prs=bk.prs||[];D.pos=bk.pos||[];D.shps=bk.shps||[];
+              D.pc=bk.pc||1000;D.oc=bk.oc||5000;D.sc=bk.sc||9000;
+              restored=true;
+              save();R();
+              toast('⬆','Data restored from Excel backup! '+D.prs.length+' PRs, '+D.pos.length+' POs, '+D.shps.length+' containers');
+              var si=g('sync-info');if(si)si.textContent='Imported from: '+file.name;
+            }
+          }catch(je){console.warn('JSON parse failed',je);}
+        }
+      }
+
+      // ── Fallback: parse sheets manually ──
+      if(!restored){
+        toast('ℹ️','No backup data found in this file. Make sure you export from MatFlow first.');
+      }
+
+    }catch(ex){toast('❌','Import failed: '+ex.message);}
+    input.value='';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ════ FIREBASE CONFIG — REPLACE THESE VALUES AFTER CREATING YOUR FIREBASE PROJECT ════
+// Step-by-step guide is in the SETUP_GUIDE.html file provided alongside this file.
+var firebaseConfig = {
+  apiKey: "AIzaSyDM5tGiHzkZxmPnrebTPvXMs2j69B1yMNQ",
+  authDomain: "matflow-tracker.firebaseapp.com",
+  databaseURL: "https://matflow-tracker-default-rtdb.firebaseio.com",
+  projectId: "matflow-tracker",
+  storageBucket: "matflow-tracker.firebasestorage.app",
+  messagingSenderId: "11560886965",
+  appId: "1:11560886965:web:5903b45a1806f5968e14fc"
+};
+// ══════════════════════════════════════════════════════════════════════════════
+
+var FB_DB = null;        // Firebase database reference
+var FB_REF = null;       // Reference to matflow node
+var FB_READY = false;    // Is Firebase connected?
+var FB_LOCAL_SK = 'matflow_v1_local'; // local fallback key
+var _ignoreNextRemote = false; // prevent echo loop
+
+// ── Load Firebase SDK dynamically ──
+(function initFirebase(){
+  // Check if placeholders are still in place
+  if(FIREBASE_CONFIG.apiKey.indexOf('PASTE_YOUR') !== -1){
+    showConfigBanner();
+    loadLocalFallback();
+    return;
+  }
+
+  // Load Firebase compat SDK (v9 compat — works as simple script include)
+  var sdks = [
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'
+  ];
+
+  var loaded = 0;
+  sdks.forEach(function(src){
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function(){
+      loaded++;
+      if(loaded === sdks.length) connectFirebase();
+    };
+    s.onerror = function(){
+      console.warn('Firebase SDK failed to load, falling back to localStorage');
+      loadLocalFallback();
+      showNetworkBanner();
+    };
+    document.head.appendChild(s);
+  });
+})();
+
+function connectFirebase(){
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    FB_DB = firebase.database();
+    FB_REF = FB_DB.ref('matflow/data');
+    FB_READY = true;
+
+    // ── Show connected status ──
+    var si = g('sync-info');
+    if(si) si.textContent = 'Connecting to Firebase…';
+
+    // ── Connection state indicator ──
+    firebase.database().ref('.info/connected').on('value', function(snap){
+      var connected = snap.val();
+      var pill = document.querySelector('.live-pill');
+      var dot  = document.querySelector('.live-dot');
+      var si2  = g('sync-info');
+      if(connected){
+        if(pill){ pill.style.color='var(--grn)'; pill.style.borderColor='rgba(22,163,74,.3)'; pill.style.background='var(--grn1)'; }
+        if(dot)  dot.style.background = 'var(--grn)';
+        if(si2 && si2.textContent.indexOf('Connecting') !== -1) si2.textContent = 'Firebase connected ✓';
+      } else {
+        if(pill){ pill.style.color='var(--ylw)'; pill.style.borderColor='rgba(217,119,6,.3)'; pill.style.background='var(--ylw1)'; }
+        if(dot)  dot.style.background = 'var(--ylw)';
+        if(si2) si2.textContent = 'Reconnecting…';
+      }
+    });
+
+    // ── REAL-TIME LISTENER — this is the magic ──
+    // Fires instantly whenever ANY user saves data
+    FB_REF.on('value', function(snapshot){
+      var remote = snapshot.val();
+      if(!remote) return; // empty DB on first run
+      if(_ignoreNextRemote){ _ignoreNextRemote = false; return; }
+
+      D.prs  = remote.prs  || [];
+      D.pos  = remote.pos  || [];
+      D.shps = remote.shps || [];
+      D.pc   = remote.pc   || 1000;
+      D.oc   = remote.oc   || 5000;
+      D.sc   = remote.sc   || 9000;
+
+      R(); // re-render UI
+
+      var si3 = g('sync-info');
+      var now = new Date();
+      if(si3) si3.textContent = 'Synced ' + now.toLocaleTimeString();
+      // Only show toast if the update came from another user (not our own save echo)
+      // We suppress our own echo via _ignoreNextRemote flag in save()
+    }, function(err){
+      console.error('Firebase read error:', err);
+      toast('⚠️','Sync error — check connection');
+    });
+
+    // Initial load from Firebase
+    FB_REF.once('value').then(function(snap){
+      var d = snap.val();
+      if(d){
+        D.prs  = d.prs  || [];
+        D.pos  = d.pos  || [];
+        D.shps = d.shps || [];
+        D.pc   = d.pc   || 1000;
+        D.oc   = d.oc   || 5000;
+        D.sc   = d.sc   || 9000;
+        R();
+        var si4 = g('sync-info');
+        if(si4) si4.textContent = 'Loaded from Firebase ✓';
+      } else {
+        // First time — try migrating from localStorage
+        migrateLocalToFirebase();
+      }
+    });
+
+  }catch(err){
+    console.error('Firebase init error:', err);
+    loadLocalFallback();
+    toast('⚠️','Firebase error — running in local mode');
+  }
+}
+
+// ── SAVE: write to Firebase (or localStorage fallback) ──
+function save(){
+  var now = new Date();
+  var payload = {prs:D.prs, pos:D.pos, shps:D.shps, pc:D.pc, oc:D.oc, sc:D.sc, ts:Date.now()};
+
+  if(FB_READY && FB_REF){
+    _ignoreNextRemote = true; // suppress our own echo from the listener
+    FB_REF.set(payload).then(function(){
+      var si = g('sync-info');
+      if(si) si.textContent = 'Saved & synced ' + now.toLocaleTimeString();
+      // Also cache locally as fallback
+      try{ localStorage.setItem(FB_LOCAL_SK, JSON.stringify(payload)); }catch(e){}
+    }).catch(function(err){
+      console.error('Firebase save error:', err);
+      _ignoreNextRemote = false;
+      // Fallback to localStorage
+      try{ localStorage.setItem(FB_LOCAL_SK, JSON.stringify(payload)); }catch(e){}
+      var si = g('sync-info');
+      if(si) si.textContent = 'Saved locally (offline)';
+      toast('⚠️','Saved locally — will sync when online');
+    });
+  } else {
+    // localStorage fallback
+    try{
+      localStorage.setItem(FB_LOCAL_SK, JSON.stringify(payload));
+      var si = g('sync-info');
+      if(si) si.textContent = 'Saved locally ' + now.toLocaleTimeString();
+    }catch(e){}
+  }
+}
+
+// ── LOAD: used only as offline fallback ──
+function load(){
+  loadLocalFallback();
+}
+
+function loadLocalFallback(){
+  try{
+    var r = localStorage.getItem(FB_LOCAL_SK) || localStorage.getItem('matflow_v1');
+    if(r){
+      var d = JSON.parse(r);
+      D.prs  = d.prs  || [];
+      D.pos  = d.pos  || [];
+      D.shps = d.shps || [];
+      D.pc   = d.pc   || 1000;
+      D.oc   = d.oc   || 5000;
+      D.sc   = d.sc   || 9000;
+    }
+  }catch(e){}
+}
+
+// ── Migrate existing localStorage data to Firebase on first connect ──
+function migrateLocalToFirebase(){
+  try{
+    var r = localStorage.getItem('matflow_v1');
+    if(!r) return;
+    var d = JSON.parse(r);
+    if((d.prs&&d.prs.length)||(d.pos&&d.pos.length)||(d.shps&&d.shps.length)){
+      if(confirm('Found existing local data.\n\nMigrate it to Firebase so all team members can see it?')){
+        D.prs  = d.prs  || [];
+        D.pos  = d.pos  || [];
+        D.shps = d.shps || [];
+        D.pc   = d.pc   || 1000;
+        D.oc   = d.oc   || 5000;
+        D.sc   = d.sc   || 9000;
+        save();
+        R();
+        toast('☁️','Local data migrated to Firebase!');
+      }
+    }
+  }catch(e){}
+}
+
+// ── Show banner when Firebase config is not set up yet ──
+function showConfigBanner(){
+  var banner = document.createElement('div');
+  banner.id = 'fb-config-banner';
+  banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#fef3c7;border-top:2px solid #f59e0b;padding:12px 20px;font-size:12px;font-family:monospace;color:#92400e;z-index:9999;display:flex;align-items:center;gap:12px;';
+  banner.innerHTML = '<span style="font-size:18px">⚙️</span><span><strong>Firebase not configured yet.</strong> Open this file in a text editor, find <code>FIREBASE_CONFIG</code> near the bottom, and paste your Firebase project credentials. Running in local-only mode until then. <a href="#" onclick="document.getElementById(\'fb-config-banner\').remove()" style="color:#92400e;font-weight:700;margin-left:8px">[Dismiss]</a></span>';
+  document.body.appendChild(banner);
+}
+
+function showNetworkBanner(){
+  toast('⚠️','Firebase SDK failed to load — running offline');
+}
+
+// ════ INIT ════
+// Firebase loads async above; fallback to localStorage immediately so UI is not blank
+loadLocalFallback();
+R();
+</script>
+</body>
+</html>
